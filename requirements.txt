@@ -1,5 +1,9 @@
-mediapipe==0.10.9
-opencv-python
+flask
+flask-cors
 numpy
 scikit-learn
-Pillow
+pickle-mixin
+# opencv-python and mediapipe are handled on the client side
+# but kept here if needed for local scripts
+opencv-python
+mediapipe

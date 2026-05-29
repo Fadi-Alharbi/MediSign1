@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الترجمة الطبية - لغة الإشارة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- MediaPipe Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --primary: #00e5ff;
+            --secondary: #0b2e59;
+            --bg-color: #040d1a;
+            --panel-bg: rgba(11, 46, 89, 0.4);
+            --border: rgba(0, 229, 255, 0.2);
+            --text-light: #e0f7fa;
+            --danger: #ff4d4d;
+            --success: #00e676;
+            --warning: #ffea00;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(11, 46, 89, 0.5), transparent 25%);
+            color: var(--text-light);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            background: rgba(4, 13, 26, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+            text-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
+        }
+
+        .doctor-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .doctor-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 25px;
+            gap: 25px;
+            height: calc(100vh - 85px);
+        }
+
+        .video-panel {
+            flex: 2;
+            background: var(--panel-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(15px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .video-header {
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.3);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            padding: 6px 15px;
+            border-radius: 20px;
+            background: rgba(255, 77, 77, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255, 77, 77, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.active {
+            background: rgba(0, 230, 118, 0.1);
+            color: var(--success);
+            border-color: rgba(0, 230, 118, 0.3);
+        }
+
+        .status-badge i {
+            font-size: 12px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        .video-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #input_video {
+            display: none;
+        }
+
+        #output_canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transform: scaleX(-1); /* Mirror effect */
+        }
+
+        .metrics-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-family: monospace;
+            font-size: 16px;
+            color: var(--primary);
+        }
+
+        .info-panel {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(15px);
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 20px;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+        }
+
+        .patient-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .info-item {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .info-label {
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 8px;
+        }
+
+        .info-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .translation-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--panel-bg) 0%, rgba(0,0,0,0.5) 100%);
+        }
+        
+        .translation-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 5px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .translation-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .prediction-text {
+            font-size: 64px;
+            font-weight: 800;
+            color: var(--primary);
+            text-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
+            margin-bottom: 30px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: scale(1);
+        }
+
+        .prediction-text.updated {
+            transform: scale(1.1);
+        }
+
+        .prediction-text.pain {
+            color: var(--danger);
+            text-shadow: 0 0 30px rgba(255, 77, 77, 0.5);
+        }
+        
+        .prediction-text.preg {
+            color: var(--success);
+            text-shadow: 0 0 30px rgba(0, 230, 118, 0.5);
+        }
+
+        .confidence-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .confidence-bar-container {
+            width: 90%;
+            height: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .confidence-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            border-radius: 20px;
+            transition: width 0.4s ease, background-color 0.4s ease;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+        }
+
+        .confidence-text {
+            font-size: 16px;
+            color: rgba(255,255,255,0.8);
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* Loading Overlay */
+        #loading_overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 5px solid var(--border);
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading_overlay">
+        <div class="loader"></div>
+        <div style="font-size: 24px; font-weight: 700; color: var(--primary);">جاري تحميل النظام...</div>
+    </div>
+
+    <header>
+        <div class="logo">
+            <i class="fa-solid fa-heart-pulse"></i>
+            نظام الترجمة الطبية المتقدم
+        </div>
+        <div class="doctor-info">
+            <div style="text-align: left;">
+                <div style="font-weight: 800; font-size: 18px;">د. الطبيب</div>
+                <div style="font-size: 13px; color: rgba(255,255,255,0.6);">قسم الطوارئ</div>
+            </div>
+            <div class="doctor-avatar"><i class="fa-solid fa-user-doctor"></i></div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="video-panel">
+            <div class="video-header">
+                <div class="status-badge" id="cameraStatus">
+                    <i class="fa-solid fa-circle"></i>
+                    <span id="cameraStatusText">يبحث عن المريض...</span>
+                </div>
+                <div style="color: rgba(255,255,255,0.8); font-size: 16px; font-weight: 600;">
+                    <i class="fa-solid fa-video"></i> الكاميرا الحية
+                </div>
+            </div>
+            <div class="video-container">
+                <video id="input_video"></video>
+                <canvas id="output_canvas"></canvas>
+                
+                <div class="metrics-overlay">
+                    <i class="fa-solid fa-gauge-high"></i> FPS: <span id="fps">0.0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="card">
+                <div class="card-title">
+                    <i class="fa-solid fa-hospital-user"></i> بيانات الحالة
+                </div>
+                <div class="patient-card">
+                    <div class="info-item">
+                        <div class="info-label">طبيعة الاتصال</div>
+                        <div class="info-value" style="color: var(--primary);">ترجمة لغة الإشارة الفورية</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">حالة المريض</div>
+                        <div class="info-value">تواصل بصري</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card translation-card">
+                <div class="card-title">
+                    <i class="fa-solid fa-language" style="font-size: 24px; color: var(--primary);"></i> الترجمة الحية المباشرة
+                </div>
+                <div class="translation-box">
+                    <div class="prediction-text" id="predictionText">في انتظار الإشارة...</div>
+                    <div class="confidence-wrapper" id="confidenceWrapper">
+                        <div class="confidence-bar-container">
+                            <div class="confidence-bar" id="confidenceBar"></div>
+                        </div>
+                        <div class="confidence-text" id="confidenceText">الدقة: 0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const videoElement = document.getElementById('input_video');
+        const canvasElement = document.getElementById('output_canvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        const fpsText = document.getElementById('fps');
+        const predictionTextEl = document.getElementById('predictionText');
+        const confidenceWrapper = document.getElementById('confidenceWrapper');
+        const confidenceBar = document.getElementById('confidenceBar');
+        const confidenceText = document.getElementById('confidenceText');
+        const statusBadge = document.getElementById('cameraStatus');
+        const statusText = document.getElementById('cameraStatusText');
+
+        let lastPrediction = "";
+        let frameCount = 0;
+        let lastTime = Date.now();
+        const sessionId = Math.random().toString(36).substring(7);
+
+        function onResults(results) {
+            // Update FPS
+            frameCount++;
+            const now = Date.now();
+            if (now - lastTime >= 1000) {
+                fpsText.innerText = (frameCount * 1000 / (now - lastTime)).toFixed(1);
+                frameCount = 0;
+                lastTime = now;
+            }
+
+            // Draw to canvas
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+            
+            let landmarks = null;
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                landmarks = results.multiHandLandmarks[0];
+                for (const handLandmarks of results.multiHandLandmarks) {
+                    drawConnectors(canvasCtx, handLandmarks, HAND_CONNECTIONS, {color: '#00e5ff', lineWidth: 4});
+                    drawLandmarks(canvasCtx, handLandmarks, {color: '#ffffff', lineWidth: 1, radius: 3});
+                }
+                statusBadge.classList.add('active');
+                statusText.innerText = "يتم رصد الحركات...";
+            } else {
+                statusBadge.classList.remove('active');
+                statusText.innerText = "لا توجد يد في الإطار";
+            }
+            canvasCtx.restore();
+
+            // Send landmarks to server
+            sendToPredict(landmarks);
+        }
+
+        async function sendToPredict(landmarks) {
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        uid: sessionId,
+                        landmarks: landmarks
+                    })
+                });
+                const data = await response.json();
+                updateUI(data);
+            } catch (err) {
+                console.error("Prediction error:", err);
+            }
+        }
+
+        function updateUI(data) {
+            let text = data.prediction;
+            
+            // Animation on change
+            if (text !== lastPrediction && text !== "جاري التعرف..." && text !== "لا توجد يد في الكاميرا") {
+                predictionTextEl.classList.add('updated');
+                setTimeout(() => predictionTextEl.classList.remove('updated'), 200);
+                lastPrediction = text;
+            }
+
+            // Reset and set styles
+            predictionTextEl.className = 'prediction-text';
+            if (text === 'الم' || text === 'ألم') {
+                predictionTextEl.classList.add('pain');
+                confidenceBar.style.backgroundColor = 'var(--danger)';
+            } else if (text === 'حمل') {
+                predictionTextEl.classList.add('preg');
+                confidenceBar.style.backgroundColor = 'var(--success)';
+            } else {
+                confidenceBar.style.backgroundColor = 'var(--primary)';
+            }
+
+            if (text === "لا توجد يد في الكاميرا" || text === "جاري التعرف...") {
+                predictionTextEl.innerText = text === "لا توجد يد في الكاميرا" ? "في انتظار الإشارة..." : text;
+                predictionTextEl.style.fontSize = "36px";
+                predictionTextEl.style.color = "rgba(255,255,255,0.4)";
+                confidenceWrapper.style.opacity = '0';
+            } else {
+                predictionTextEl.innerText = text;
+                predictionTextEl.style.fontSize = text.length > 15 ? "42px" : "64px";
+                predictionTextEl.style.color = "";
+                
+                if (data.confidence > 0) {
+                    confidenceWrapper.style.opacity = '1';
+                    const pct = Math.round(data.confidence * 100);
+                    confidenceBar.style.width = pct + '%';
+                    confidenceText.innerText = `الدقة: ${pct}%`;
+                } else {
+                    confidenceWrapper.style.opacity = '0';
+                }
+            }
+        }
+
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults(onResults);
+
+        const camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({image: videoElement});
+            },
+            width: 1280,
+            height: 720
+        });
+
+        camera.start().then(() => {
+            document.getElementById('loading_overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loading_overlay').style.display = 'none';
+            }, 500);
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvasElement.width = canvasElement.clientWidth;
+            canvasElement.height = canvasElement.clientHeight;
+        });
+        canvasElement.width = canvasElement.clientWidth;
+        canvasElement.height = canvasElement.clientHeight;
+
+    </script>
+</body>
+</html>

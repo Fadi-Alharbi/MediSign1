@@ -46,7 +46,7 @@ def get_landmark_array(landmarks):
     pts = []
     for lm in landmarks:
         pts.append([lm.x, lm.y, lm.z])
-    return np.array(pts)
+    return np.array(pts) 
 
 
 def calculate_angle(a, b, c):
