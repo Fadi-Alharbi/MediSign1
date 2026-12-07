@@ -1,3 +1,8 @@
 dataset/
 __pycache__/
 *.pyc
+
+# local / generated files
+*_log.txt
+.claude/settings.local.json
+/-w

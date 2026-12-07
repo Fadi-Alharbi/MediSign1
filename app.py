@@ -1,7 +1,6 @@
 import numpy as np
 import pickle
 import os
-import time
 from collections import deque
 from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
@@ -9,209 +8,283 @@ from flask_cors import CORS
 app = Flask(__name__)
 CORS(app)
 
-# ======== الإعدادات ========
 MODEL_FILE  = "models/sign_model.pkl"
 SCALER_FILE = "models/scaler.pkl"
-CONFIDENCE_THRESHOLD = 0.90
-SMOOTHING_FRAMES     = 15
-FRAMES_TO_CAPTURE    = 30
+
+CONFIDENCE_THRESHOLD  = 0.40   # أدنى حد للثقة
+FRAMES_TO_CAPTURE     = 30    # نافذة انزلاقية
+MIN_FRAMES_TO_PREDICT = 5     # انتظار 5 إطارات قبل أول تنبؤ
+SMOOTH_FRAMES         = 5     # smoothing queue: تصويت على آخر 5 تنبؤات
 
 LABEL_DETECTING = "جاري التعرف..."
-LABEL_PAIN      = "الم"
-LABEL_PREG      = "حمل"
+LABEL_NOTHING   = "لا شيء"
+LABEL_NO_HAND   = "لا توجد يد في الكاميرا"
+
+MOTION_LABELS    = {"الم"}
+MOTION_ZC_THRESH = 0.08
 
 FINGER_LANDMARKS = {
-    'thumb':  [1, 2, 3, 4],
-    'index':  [5, 6, 7, 8],
-    'middle': [9, 10, 11, 12],
-    'ring':   [13, 14, 15, 16],
+    'thumb':  [1, 2, 3, 4], 'index':  [5, 6, 7, 8],
+    'middle': [9, 10, 11, 12], 'ring': [13, 14, 15, 16],
     'pinky':  [17, 18, 19, 20],
 }
 FINGER_NAMES = list(FINGER_LANDMARKS.keys())
-WRIST_IDX = 0
+WRIST_IDX    = 0
 
-# --- State Management (In-memory buffer for the demo) ---
-# In a real production app, use Redis or a session-based storage
 user_buffers = {}
 
-# Load Model once at startup
 if os.path.exists(MODEL_FILE) and os.path.exists(SCALER_FILE):
     with open(MODEL_FILE, 'rb') as f:
         model_data = pickle.load(f)
     with open(SCALER_FILE, 'rb') as f:
         scaler = pickle.load(f)
-    model = model_data['model']
-    classes = model_data['classes']
+    model        = model_data['model']
+    classes      = model_data['classes']
+    FEATURE_SIZE = model_data.get('feature_size', 533)
+    print(f"✅ النموذج محمّل — الفئات: {classes} — ميزات: {FEATURE_SIZE}")
 else:
-    model = None
-    scaler = None
-    classes = []
-    print("Warning: Model or Scaler file not found!")
+    model, scaler, classes = None, None, []
+    FEATURE_SIZE = 533
+    print("⚠️  النموذج غير موجود!")
 
-# --- Core Logic Functions (Preserved from original code) ---
 
-def calculate_angle(a, b, c):
+def angle(a, b, c):
     ba, bc = a - b, c - b
-    mag_ba, mag_bc = np.linalg.norm(ba), np.linalg.norm(bc)
-    if mag_ba < 1e-8 or mag_bc < 1e-8: return 180.0
-    cos_angle = np.clip(np.dot(ba, bc) / (mag_ba * mag_bc), -1.0, 1.0)
-    return np.degrees(np.arccos(cos_angle))
+    ma, mb = np.linalg.norm(ba), np.linalg.norm(bc)
+    if ma < 1e-8 or mb < 1e-8:
+        return 180.0
+    return np.degrees(np.arccos(np.clip(np.dot(ba, bc) / (ma * mb), -1.0, 1.0)))
 
-def calculate_finger_curl_angles(pts):
-    return np.array([calculate_angle(pts[FINGER_LANDMARKS[fn][0]], pts[FINGER_LANDMARKS[fn][1]], pts[FINGER_LANDMARKS[fn][3]]) / 180.0 for fn in FINGER_NAMES])
 
-def calculate_curl_ratios(pts):
-    wrist = pts[WRIST_IDX]
-    ratios = []
+def one_hand_features(lm_json):
+    pts = np.array([[l['x'], l['y'], l['z']] for l in lm_json])
+    w   = pts[WRIST_IDX]
+
+    ca = np.array([angle(pts[FINGER_LANDMARKS[fn][0]],
+                         pts[FINGER_LANDMARKS[fn][1]],
+                         pts[FINGER_LANDMARKS[fn][3]]) / 180.0
+                   for fn in FINGER_NAMES])
+
+    cr = []
     for fn in FINGER_NAMES:
         idx = FINGER_LANDMARKS[fn]
-        tip, mcp = pts[idx[3]], pts[idx[0]]
-        tip_to_wrist = np.linalg.norm(tip - wrist)
-        mcp_to_wrist = np.linalg.norm(mcp - wrist)
-        if mcp_to_wrist < 1e-8:
-            ratios.append(0.0); continue
-        finger_length = sum(np.linalg.norm(pts[idx[i+1]] - pts[idx[i]]) for i in range(len(idx) - 1))
-        max_dist = mcp_to_wrist + finger_length
-        if max_dist < 1e-8:
-            ratios.append(0.0); continue
-        ratios.append(1.0 - np.clip(tip_to_wrist / max_dist, 0, 1))
-    return np.array(ratios)
+        tw = np.linalg.norm(pts[idx[3]] - w)
+        mw = np.linalg.norm(pts[idx[0]] - w)
+        if mw < 1e-8:
+            cr.append(0.0)
+            continue
+        fl  = sum(np.linalg.norm(pts[idx[i+1]] - pts[idx[i]]) for i in range(3))
+        md  = mw + fl
+        cr.append(1.0 - np.clip(tw / (md if md > 1e-8 else 1.0), 0, 1))
+    cr = np.array(cr)
 
-def calculate_finger_distances(pts):
-    wrist = pts[WRIST_IDX]
-    ref = np.linalg.norm(pts[9] - wrist)
-    if ref < 1e-8: ref = 1.0
-    return np.array([np.linalg.norm(pts[FINGER_LANDMARKS[fn][3]] - wrist) / ref for fn in FINGER_NAMES])
+    ref = np.linalg.norm(pts[9] - w)
+    ref = ref if ref > 1e-8 else 1.0
+    fd  = np.array([np.linalg.norm(pts[FINGER_LANDMARKS[fn][3]] - w) / ref
+                    for fn in FINGER_NAMES])
 
-def calculate_palm_distances(pts):
-    palm_center = np.mean([pts[0], pts[5], pts[9], pts[13], pts[17]], axis=0)
-    ref = np.linalg.norm(pts[9] - pts[0])
-    if ref < 1e-8: ref = 1.0
-    return np.array([np.linalg.norm(pts[FINGER_LANDMARKS[fn][3]] - palm_center) / ref for fn in FINGER_NAMES])
+    pc   = np.mean([pts[0], pts[5], pts[9], pts[13], pts[17]], axis=0)
+    ref2 = np.linalg.norm(pts[9] - pts[0])
+    ref2 = ref2 if ref2 > 1e-8 else 1.0
+    pd   = np.array([np.linalg.norm(pts[FINGER_LANDMARKS[fn][3]] - pc) / ref2
+                     for fn in FINGER_NAMES])
 
-def calculate_hand_openness(pts):
-    return np.array([calculate_angle(pts[4], pts[WRIST_IDX], pts[20]) / 180.0])
-
-def normalize_coordinates(pts):
-    wrist = pts[WRIST_IDX]
-    ref = np.linalg.norm(pts[9] - wrist)
-    if ref < 1e-8: ref = 1.0
-    return ((pts - wrist) / ref).flatten()
-
-def calculate_inter_finger_distances(pts):
-    wrist = pts[WRIST_IDX]
-    ref = np.linalg.norm(pts[9] - wrist)
-    if ref < 1e-8: ref = 1.0
+    op   = np.array([angle(pts[4], w, pts[20]) / 180.0])
     tips = [pts[FINGER_LANDMARKS[fn][3]] for fn in FINGER_NAMES]
-    return np.array([np.linalg.norm(tips[i] - tips[i+1]) / ref for i in range(len(tips) - 1)])
+    ifd  = np.array([np.linalg.norm(tips[i] - tips[i+1]) / ref for i in range(4)])
+    nc   = ((pts - w) / ref).flatten()
 
-def extract_geometric_features_from_json(landmarks_json):
-    # landmarks_json is a list of {'x':..., 'y':..., 'z':...}
-    pts = np.array([[lm['x'], lm['y'], lm['z']] for lm in landmarks_json])
-    return np.concatenate([
-        calculate_finger_curl_angles(pts),
-        calculate_curl_ratios(pts),
-        calculate_finger_distances(pts),
-        calculate_palm_distances(pts),
-        calculate_hand_openness(pts),
-        calculate_inter_finger_distances(pts),
-        normalize_coordinates(pts),
-    ])
+    return np.concatenate([ca, cr, fd, pd, op, ifd, nc])  # 88
 
-def calculate_zero_crossings(signal):
-    if len(signal) < 3: return 0
-    diff = np.diff(signal)
-    return np.sum(np.abs(np.diff(np.sign(diff))) > 0)
 
-def extract_features_realtime(feature_buffer):
-    if len(feature_buffer) == 0: return None
-    arr = np.array(feature_buffer)
-    mean_f = arr.mean(axis=0)
-    std_f = arr.std(axis=0)
+def two_hand_frame_features(hands_data):
+    right = np.zeros(88)
+    left  = np.zeros(88)
+    for h in hands_data:
+        feat = one_hand_features(h['landmarks'])
+        if h['handedness'] == 'Right':
+            right = feat
+        else:
+            left = feat
+    return np.concatenate([right, left])  # 176
+
+
+def zc(signal):
+    if len(signal) < 3:
+        return 0
+    d = np.diff(signal)
+    return np.sum(np.abs(np.diff(np.sign(d))) > 0)
+
+
+def temporal_features(frame_buffer):
+    arr     = np.array(frame_buffer)
+    mean_f  = arr.mean(axis=0)
+    std_f   = arr.std(axis=0)
     range_f = arr.max(axis=0) - arr.min(axis=0)
-    zero_crossings = [calculate_zero_crossings(arr[:, i]) / max(len(arr) - 2, 1) for i in range(5)]
-    return np.concatenate([mean_f, std_f, range_f, np.array(zero_crossings)])
+    zc_vals = np.array([zc(arr[:, i]) / max(len(arr) - 2, 1) for i in range(5)])
+    return np.concatenate([mean_f, std_f, range_f, zc_vals])  # 533
 
-# --- Routes ---
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
+
 @app.route('/predict', methods=['POST'])
 def predict():
     if model is None:
         return jsonify({"error": "Model not loaded"}), 500
-        
-    data = request.json
-    landmarks = data.get('landmarks')
-    uid = data.get('uid', 'default') # User session ID
-    
+
+    data       = request.json
+    hands_data = data.get('hands_data', [])
+    uid        = data.get('uid', 'default')
+
     if uid not in user_buffers:
         user_buffers[uid] = {
-            'feature_buffer': deque(maxlen=FRAMES_TO_CAPTURE),
-            'prediction_queue': deque(maxlen=SMOOTHING_FRAMES)
+            'frame_buffer': deque(maxlen=FRAMES_TO_CAPTURE),
+            'pred_queue':   deque(maxlen=SMOOTH_FRAMES),
         }
-    
-    state = user_buffers[uid]
-    
-    if not landmarks:
-        state['feature_buffer'].clear()
-        state['prediction_queue'].clear()
+
+    buf       = user_buffers[uid]['frame_buffer']
+    pred_q    = user_buffers[uid]['pred_queue']
+    n_hands   = len(hands_data)
+
+    # ── لا توجد أيدي → مسح الكل ───────────────────────────────
+    if not hands_data:
+        buf.clear()
+        pred_q.clear()
         return jsonify({
-            "prediction": "لا توجد يد في الكاميرا",
-            "confidence": 0.0,
-            "hand_detected": False
+            "status":        "no_hand",
+            "prediction":    LABEL_NO_HAND,
+            "confidence":    0.0,
+            "hand_detected": False,
+            "hands_count":   0,
+            "buffer_fill":   0,
+            "buffer_needed": MIN_FRAMES_TO_PREDICT,
+            "top3":          []
         })
 
-    # 1. Extract geometric features
-    geo_features = extract_geometric_features_from_json(landmarks)
-    
-    if len(geo_features) == 88:
-        state['feature_buffer'].append(geo_features)
-    
-    # 2. Extract temporal features and predict
-    prediction_label = LABEL_DETECTING
-    confidence_val = 0.0
-    
-    if len(state['feature_buffer']) >= FRAMES_TO_CAPTURE // 2:
-        features = extract_features_realtime(state['feature_buffer'])
-        if features is not None:
-            features_scaled = scaler.transform([features])
-            proba = model.predict_proba(features_scaled)[0]
-            pred_idx = np.argmax(proba)
-            confidence = proba[pred_idx]
-            
-            if confidence >= CONFIDENCE_THRESHOLD:
-                if classes[pred_idx] == LABEL_PAIN:
-                    # Logic for "Pain" movement check
-                    zc_values = features[264:269]
-                    avg_zc = np.mean(zc_values)
-                    if avg_zc > 0.12: 
-                        state['prediction_queue'].append(pred_idx)
-                    else:
-                        state['prediction_queue'].append(-1)
-                else:
-                    state['prediction_queue'].append(pred_idx)
-            else:
-                state['prediction_queue'].append(-1)
-            
-            if state['prediction_queue']:
-                preds = list(state['prediction_queue'])
-                best_pred = max(set(preds), key=preds.count)
-                if best_pred != -1:
-                    label = classes[best_pred]
-                    if label != "لا شيء":
-                        prediction_label = label
-                        confidence_val = float(confidence)
-    
+    # ── إضافة الإطار ─────────────────────────────────────────
+    frame_feat = two_hand_frame_features(hands_data)
+    buf.append(frame_feat)
+    buf_fill = len(buf)
+
+    # ── البفر لا يزال يمتلئ ───────────────────────────────────
+    if buf_fill < MIN_FRAMES_TO_PREDICT:
+        return jsonify({
+            "status":        "filling",
+            "prediction":    LABEL_DETECTING,
+            "confidence":    0.0,
+            "hand_detected": True,
+            "hands_count":   n_hands,
+            "buffer_fill":   buf_fill,
+            "buffer_needed": MIN_FRAMES_TO_PREDICT,
+            "top3":          []
+        })
+
+    # ── استخراج الميزات ───────────────────────────────────────
+    feat = temporal_features(buf)
+    if len(feat) != FEATURE_SIZE:
+        return jsonify({
+            "status":        "error",
+            "prediction":    LABEL_DETECTING,
+            "confidence":    0.0,
+            "hand_detected": True,
+            "hands_count":   n_hands,
+            "buffer_fill":   buf_fill,
+            "buffer_needed": MIN_FRAMES_TO_PREDICT,
+            "top3":          []
+        })
+
+    # ── تشغيل النموذج ─────────────────────────────────────────
+    feat_scaled = scaler.transform([feat])
+    proba       = model.predict_proba(feat_scaled)[0]
+
+    top3_idx = np.argsort(proba)[::-1][:3]
+    top3     = [{"label": classes[i], "confidence": round(float(proba[i]), 3)}
+                for i in top3_idx if proba[i] > 0.01]
+
+    raw_idx    = int(top3_idx[0])
+    confidence = float(proba[raw_idx])
+    label      = classes[raw_idx]
+
+    # ── فلتر حركة "الم" ────────────────────────────────────────
+    is_motion_ok = True
+    if label in MOTION_LABELS:
+        zc_seg = feat[-5:]
+        if float(np.mean(zc_seg)) <= MOTION_ZC_THRESH:
+            is_motion_ok = False
+
+    # ── تحديث قائمة التنبؤات (Smoothing) ──────────────────────
+    if is_motion_ok and label != LABEL_NOTHING and confidence >= CONFIDENCE_THRESHOLD:
+        pred_q.append(raw_idx)
+    else:
+        pred_q.append(-1)
+
+    # ── تصويت أغلبية على آخر SMOOTH_FRAMES تنبؤات ─────────────
+    if len(pred_q) < 3:
+        # لم تتراكم بيانات كافية للتصويت بعد
+        return jsonify({
+            "status":        "uncertain",
+            "prediction":    label if confidence >= CONFIDENCE_THRESHOLD else LABEL_DETECTING,
+            "confidence":    confidence,
+            "hand_detected": True,
+            "hands_count":   n_hands,
+            "buffer_fill":   buf_fill,
+            "buffer_needed": MIN_FRAMES_TO_PREDICT,
+            "top3":          top3
+        })
+
+    preds      = list(pred_q)
+    vote_count = {}
+    for p in preds:
+        vote_count[p] = vote_count.get(p, 0) + 1
+
+    best_idx   = max(vote_count, key=vote_count.get)
+    best_votes = vote_count[best_idx]
+    min_votes  = max(2, len(preds) // 3)   # يكفي ثلث الأصوات على الأقل
+
+    if best_idx == -1 or best_votes < min_votes:
+        return jsonify({
+            "status":        "uncertain",
+            "prediction":    label if confidence >= CONFIDENCE_THRESHOLD else LABEL_DETECTING,
+            "confidence":    confidence,
+            "hand_detected": True,
+            "hands_count":   n_hands,
+            "buffer_fill":   buf_fill,
+            "buffer_needed": MIN_FRAMES_TO_PREDICT,
+            "top3":          top3
+        })
+
+    # ── إشارة مكتشفة بثقة ────────────────────────────────────
+    final_label = classes[best_idx]
+    final_conf  = float(proba[best_idx])
+
     return jsonify({
-        "prediction": prediction_label,
-        "confidence": confidence_val,
-        "hand_detected": True
+        "status":        "detected",
+        "prediction":    final_label,
+        "confidence":    final_conf,
+        "hand_detected": True,
+        "hands_count":   n_hands,
+        "buffer_fill":   buf_fill,
+        "buffer_needed": MIN_FRAMES_TO_PREDICT,
+        "top3":          top3
     })
 
+
+@app.route('/get_classes', methods=['GET'])
+def get_classes():
+    return jsonify({"classes": [c for c in classes if c != LABEL_NOTHING]})
+
+
+@app.route('/reset_session', methods=['POST'])
+def reset_session():
+    uid = request.json.get('uid', 'default')
+    if uid in user_buffers:
+        del user_buffers[uid]
+    return jsonify({"status": "ok"})
+
+
 if __name__ == '__main__':
-    # On Hugging Face Spaces, it runs on port 7860 by default
     port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port)
+    app.run(host='0.0.0.0', port=port, debug=False)

@@ -4,568 +4,757 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام الترجمة الطبية - لغة الإشارة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- MediaPipe Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-
     <style>
-        :root {
-            --primary: #00e5ff;
-            --secondary: #0b2e59;
-            --bg-color: #040d1a;
-            --panel-bg: rgba(11, 46, 89, 0.4);
-            --border: rgba(0, 229, 255, 0.2);
-            --text-light: #e0f7fa;
-            --danger: #ff4d4d;
-            --success: #00e676;
-            --warning: #ffea00;
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif}
+        :root{
+            --primary:#00e5ff;--primary-d:#00b8cc;--bg:#030d1c;
+            --surface:rgba(11,46,89,0.35);--border:rgba(0,229,255,0.18);
+            --text:#e0f7fa;--muted:rgba(224,247,250,0.5);
+            --danger:#ff4d6d;--success:#00e676;--warn:#ffd740;
         }
+        body{background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Tajawal', sans-serif;
-        }
+        /* ── Header ── */
+        header{padding:12px 28px;display:flex;justify-content:space-between;align-items:center;
+               border-bottom:1px solid var(--border);background:rgba(3,13,28,0.92);
+               backdrop-filter:blur(12px);z-index:20;flex-shrink:0}
+        .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;color:var(--primary)}
+        .doctor-info{display:flex;align-items:center;gap:10px}
+        .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#0b2e59);
+                display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+        .dname{font-weight:700;font-size:15px}
+        .ddept{font-size:11px;color:var(--muted)}
 
-        body {
-            background-color: var(--bg-color);
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(11, 46, 89, 0.5), transparent 25%);
-            color: var(--text-light);
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
+        /* ── Layout ── */
+        .main{display:flex;flex:1;height:calc(100vh - 65px);overflow:hidden}
 
-        header {
-            padding: 20px 40px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border);
-            background: rgba(4, 13, 26, 0.8);
-            backdrop-filter: blur(10px);
-            z-index: 10;
-        }
+        /* ── Chat panel ── */
+        .chat-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+        .chat-header{padding:13px 22px;border-bottom:1px solid var(--border);
+                     background:rgba(3,13,28,0.7);backdrop-filter:blur(10px);
+                     display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+        .chat-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px}
+        .session-badge{font-size:11px;padding:3px 10px;background:rgba(0,230,118,0.1);
+                       color:var(--success);border:1px solid rgba(0,230,118,0.25);border-radius:20px}
+        .messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+        .messages::-webkit-scrollbar{width:3px}
+        .messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
 
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            font-size: 24px;
-            font-weight: 800;
-            color: var(--primary);
-            text-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
-        }
+        .welcome{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+                 padding:28px;text-align:center;max-width:520px;margin:auto}
+        .welcome h2{font-size:20px;color:var(--primary);margin-bottom:8px}
+        .welcome p{color:var(--muted);font-size:14px;line-height:1.7}
+        .signs-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:16px}
+        .sign-tag{background:rgba(0,229,255,0.1);border:1px solid var(--border);
+                  color:var(--primary);padding:4px 13px;border-radius:18px;font-size:13px}
 
-        .doctor-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        
-        .doctor-avatar {
-            width: 45px;
-            height: 45px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            font-weight: bold;
-            font-size: 18px;
-            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
-        }
+        .msg{display:flex;flex-direction:column;max-width:72%;animation:msgIn .3s ease}
+        @keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .msg.patient{align-self:flex-end;align-items:flex-end}
+        .msg.doctor {align-self:flex-start;align-items:flex-start}
+        .bubble{padding:13px 17px;border-radius:17px;line-height:1.6;font-size:15px;
+                font-weight:500;word-break:break-word}
+        .msg.patient .bubble{background:rgba(0,229,255,0.13);border:1px solid rgba(0,229,255,0.22);
+                              border-bottom-left-radius:5px}
+        .msg.doctor  .bubble{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);
+                              border-bottom-right-radius:5px}
+        .meta{font-size:10px;color:var(--muted);margin-top:3px;padding:0 4px;display:flex;
+              align-items:center;gap:5px}
+        .typing{display:flex;align-items:center;gap:4px;padding:13px 17px;
+                background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);
+                border-radius:17px;border-bottom-right-radius:5px;width:fit-content}
+        .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);
+                     animation:dot 1.2s infinite}
+        .typing span:nth-child(2){animation-delay:.2s}
+        .typing span:nth-child(3){animation-delay:.4s}
+        @keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
 
-        .container {
-            display: flex;
-            flex: 1;
-            padding: 25px;
-            gap: 25px;
-            height: calc(100vh - 85px);
-        }
+        /* ── Send bar ── */
+        .send-bar{padding:14px 22px;border-top:1px solid var(--border);
+                  background:rgba(3,13,28,0.88);backdrop-filter:blur(12px);
+                  display:flex;align-items:center;gap:12px;flex-shrink:0}
+        .hint{flex:1;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:7px}
+        .wcount{background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);
+                color:var(--primary);padding:3px 10px;border-radius:18px;font-size:12px;font-weight:600}
+        .btn-clear{padding:10px 18px;border-radius:11px;border:1px solid rgba(255,77,109,0.3);
+                   background:rgba(255,77,109,0.08);color:var(--danger);font-size:13px;
+                   font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+        .btn-clear:hover{background:rgba(255,77,109,0.2)}
+        .btn-send{padding:12px 26px;border-radius:13px;border:none;
+                  background:linear-gradient(135deg,var(--primary),var(--primary-d));
+                  color:#030d1c;font-size:15px;font-weight:800;cursor:pointer;
+                  transition:all .25s;display:flex;align-items:center;gap:8px;
+                  box-shadow:0 4px 18px rgba(0,229,255,0.35)}
+        .btn-send:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 26px rgba(0,229,255,0.5)}
+        .btn-send:disabled{opacity:.32;cursor:not-allowed;transform:none}
 
-        .video-panel {
-            flex: 2;
-            background: var(--panel-bg);
-            border-radius: 20px;
-            border: 1px solid var(--border);
-            backdrop-filter: blur(15px);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            position: relative;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-        }
+        /* ── Video panel ── */
+        .video-panel{width:400px;min-width:300px;background:var(--surface);
+                     border-right:1px solid var(--border);display:flex;flex-direction:column}
+        .vpanel-header{padding:12px 16px;border-bottom:1px solid var(--border);
+                       background:rgba(0,0,0,0.3);display:flex;justify-content:space-between;align-items:center}
+        .vtitle{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:7px}
+        .sdot{width:9px;height:9px;border-radius:50%;background:var(--danger);animation:blink 1.5s infinite}
+        .sdot.on{background:var(--success)}
+        @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+        .vid-wrap{position:relative;flex:1;background:#000;overflow:hidden}
+        /* الفيديو مرئي لضمان السلاسة العالية (Hardware acceleration) */
+        #input_video{position:absolute;inset:0;width:100%;height:100%;
+                     object-fit:cover;transform:scaleX(-1);z-index:0;background:#000;}
+        /* canvas شفاف تماماً فوق الفيديو، يأخذ نفس الأبعاد تماماً لتتطابق النقاط */
+        #canvas{position:absolute;inset:0;width:100%;height:100%;
+                object-fit:cover;transform:scaleX(-1);z-index:1;background:transparent;pointer-events:none;}
+        .fps-tag{position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.55);
+                 backdrop-filter:blur(4px);padding:4px 9px;border-radius:7px;
+                 border:1px solid rgba(255,255,255,0.1);font-size:12px;
+                 color:var(--primary);font-family:monospace;z-index:2;}
+        .hands-tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,0.55);
+                   backdrop-filter:blur(4px);padding:4px 9px;border-radius:7px;
+                   border:1px solid rgba(255,255,255,0.1);font-size:11px;color:var(--text);z-index:2;}
 
-        .video-header {
-            padding: 15px 25px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border);
-            background: rgba(0,0,0,0.3);
-        }
+        /* ── Prediction box ── */
+        .pred-box{padding:14px 16px;border-top:1px solid var(--border);background:rgba(0,0,0,0.28)}
+        .pred-state{font-size:11px;text-transform:uppercase;letter-spacing:.8px;
+                    color:var(--muted);margin-bottom:5px;text-align:center}
+        .pred-word{font-size:38px;font-weight:900;color:var(--primary);text-align:center;
+                   min-height:50px;text-shadow:0 0 22px rgba(0,229,255,0.35);
+                   transition:all .2s ease}
+        .pred-word.neutral{color:var(--muted);font-size:15px;font-weight:400}
+        .pred-word.pain   {color:var(--danger);text-shadow:0 0 22px rgba(255,77,109,0.4)}
+        .pred-word.pop    {transform:scale(1.12)}
+        .pred-word.confirmed{color:var(--success);text-shadow:0 0 22px rgba(0,230,118,0.4)}
 
-        .status-badge {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 600;
-            padding: 6px 15px;
-            border-radius: 20px;
-            background: rgba(255, 77, 77, 0.1);
-            color: var(--danger);
-            border: 1px solid rgba(255, 77, 77, 0.3);
-            transition: all 0.3s ease;
-        }
+        /* hold progress */
+        .hold-wrap{margin-top:9px}
+        .hold-segments{display:flex;gap:3px;justify-content:center;height:6px}
+        .seg{flex:1;max-width:22px;height:100%;border-radius:3px;
+             background:rgba(255,255,255,0.1);transition:background .15s}
+        .seg.filled{background:var(--primary)}
+        .seg.filled.pain{background:var(--danger)}
+        .seg.filled.confirmed{background:var(--success)}
 
-        .status-badge.active {
-            background: rgba(0, 230, 118, 0.1);
-            color: var(--success);
-            border-color: rgba(0, 230, 118, 0.3);
-        }
+        .conf-row{display:flex;align-items:center;gap:9px;margin-top:9px}
+        .cbar-wrap{flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:8px;overflow:hidden}
+        .cbar{height:100%;width:0%;background:var(--primary);border-radius:8px;transition:width .3s ease}
+        .clabel{font-size:12px;color:var(--muted);white-space:nowrap;min-width:36px;text-align:left}
 
-        .status-badge i {
-            font-size: 12px;
-            animation: pulse 2s infinite;
-        }
+        /* buffer fill */
+        .buf-row{display:flex;align-items:center;gap:7px;margin-top:6px}
+        .buf-label{font-size:10px;color:var(--muted)}
+        .buf-bar-wrap{flex:1;height:3px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden}
+        .buf-bar{height:100%;width:0%;background:var(--warn);border-radius:5px;transition:width .15s}
 
-        @keyframes pulse {
-            0% { transform: scale(0.95); opacity: 0.5; }
-            50% { transform: scale(1.2); opacity: 1; }
-            100% { transform: scale(0.95); opacity: 0.5; }
-        }
+        /* ── Sentence builder ── */
+        .sent-box{padding:11px 14px;border-top:1px solid var(--border);
+                  background:rgba(0,229,255,0.03)}
+        .sent-label{font-size:10px;color:var(--muted);margin-bottom:6px;
+                    text-transform:uppercase;letter-spacing:.8px}
+        .sent-words{display:flex;flex-wrap:wrap;gap:5px;min-height:34px;align-items:center}
+        .chip{background:rgba(0,229,255,0.14);border:1px solid rgba(0,229,255,0.28);
+              color:var(--primary);padding:3px 11px;border-radius:18px;font-size:13px;
+              font-weight:600;animation:chipIn .2s ease;cursor:pointer}
+        .chip:hover{background:rgba(255,77,109,0.15);border-color:var(--danger);color:var(--danger)}
+        @keyframes chipIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+        .no-words{color:var(--muted);font-size:13px;font-style:italic}
 
-        .video-container {
-            flex: 1;
-            position: relative;
-            background: #000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #input_video {
-            display: none;
-        }
-
-        #output_canvas {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            transform: scaleX(-1); /* Mirror effect */
-        }
-
-        .metrics-overlay {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(0,0,0,0.6);
-            backdrop-filter: blur(5px);
-            padding: 10px 15px;
-            border-radius: 10px;
-            border: 1px solid rgba(255,255,255,0.1);
-            font-family: monospace;
-            font-size: 16px;
-            color: var(--primary);
-        }
-
-        .info-panel {
-            flex: 1.2;
-            display: flex;
-            flex-direction: column;
-            gap: 25px;
-        }
-
-        .card {
-            background: var(--panel-bg);
-            border-radius: 20px;
-            border: 1px solid var(--border);
-            backdrop-filter: blur(15px);
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-        }
-
-        .card-title {
-            font-size: 20px;
-            color: rgba(255,255,255,0.8);
-            margin-bottom: 25px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-weight: 700;
-        }
-
-        .patient-card {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .info-item {
-            background: rgba(0,0,0,0.3);
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .info-label {
-            font-size: 13px;
-            color: rgba(255,255,255,0.5);
-            margin-bottom: 8px;
-        }
-
-        .info-value {
-            font-size: 18px;
-            font-weight: 700;
-        }
-
-        .translation-card {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(180deg, var(--panel-bg) 0%, rgba(0,0,0,0.5) 100%);
-        }
-        
-        .translation-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; height: 5px;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-        }
-
-        .translation-box {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 20px;
-        }
-
-        .prediction-text {
-            font-size: 64px;
-            font-weight: 800;
-            color: var(--primary);
-            text-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
-            margin-bottom: 30px;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            transform: scale(1);
-        }
-
-        .prediction-text.updated {
-            transform: scale(1.1);
-        }
-
-        .prediction-text.pain {
-            color: var(--danger);
-            text-shadow: 0 0 30px rgba(255, 77, 77, 0.5);
-        }
-        
-        .prediction-text.preg {
-            color: var(--success);
-            text-shadow: 0 0 30px rgba(0, 230, 118, 0.5);
-        }
-
-        .confidence-wrapper {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .confidence-bar-container {
-            width: 90%;
-            height: 12px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 20px;
-            overflow: hidden;
-            margin-bottom: 12px;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
-        }
-
-        .confidence-bar {
-            height: 100%;
-            width: 0%;
-            background: var(--primary);
-            border-radius: 20px;
-            transition: width 0.4s ease, background-color 0.4s ease;
-            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
-        }
-
-        .confidence-text {
-            font-size: 16px;
-            color: rgba(255,255,255,0.8);
-            font-weight: 600;
-            letter-spacing: 1px;
-        }
-
-        /* Loading Overlay */
-        #loading_overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: var(--bg-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            transition: opacity 0.5s ease;
-        }
-
-        .loader {
-            width: 80px;
-            height: 80px;
-            border: 5px solid var(--border);
-            border-top: 5px solid var(--primary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 20px;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        /* ── Overlay / Toast ── */
+        #overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+                 align-items:center;justify-content:center;z-index:100;transition:opacity .5s}
+        .spinner{width:65px;height:65px;border:4px solid var(--border);
+                 border-top:4px solid var(--primary);border-radius:50%;
+                 animation:spin .9s linear infinite;margin-bottom:18px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .load-t{font-size:18px;font-weight:700;color:var(--primary)}
+        .load-s{font-size:13px;color:var(--muted);margin-top:6px}
+        .toast{position:fixed;bottom:28px;left:50%;
+               transform:translateX(-50%) translateY(80px);
+               background:rgba(0,230,118,0.14);border:1px solid rgba(0,230,118,0.3);
+               color:var(--success);padding:11px 22px;border-radius:28px;font-weight:600;
+               font-size:14px;z-index:200;transition:transform .35s ease;
+               display:flex;align-items:center;gap:7px;backdrop-filter:blur(10px)}
+        .toast.show{transform:translateX(-50%) translateY(0)}
     </style>
 </head>
 <body>
 
-    <div id="loading_overlay">
-        <div class="loader"></div>
-        <div style="font-size: 24px; font-weight: 700; color: var(--primary);">جاري تحميل النظام...</div>
+<div id="overlay">
+    <div class="spinner"></div>
+    <div class="load-t">جاري تهيئة الكاميرا...</div>
+    <div class="load-s">يُرجى السماح بالوصول إلى الكاميرا</div>
+</div>
+
+<header>
+    <div class="logo"><i class="fa-solid fa-hands-asl-interpreting"></i> نظام الترجمة الطبية</div>
+    <div class="doctor-info">
+        <div><div class="dname">د. محمد الطبيب</div><div class="ddept">قسم الطوارئ · متصل</div></div>
+        <div class="avatar"><i class="fa-solid fa-user-doctor"></i></div>
     </div>
+</header>
 
-    <header>
-        <div class="logo">
-            <i class="fa-solid fa-heart-pulse"></i>
-            نظام الترجمة الطبية المتقدم
-        </div>
-        <div class="doctor-info">
-            <div style="text-align: left;">
-                <div style="font-weight: 800; font-size: 18px;">د. الطبيب</div>
-                <div style="font-size: 13px; color: rgba(255,255,255,0.6);">قسم الطوارئ</div>
+<div class="main">
+    <!-- ── Chat ── -->
+    <div class="chat-panel">
+        <div class="chat-header">
+            <div class="chat-title">
+                <i class="fa-solid fa-comments" style="color:var(--primary)"></i>
+                محادثة المريض - الطبيب
             </div>
-            <div class="doctor-avatar"><i class="fa-solid fa-user-doctor"></i></div>
+            <div class="session-badge"><i class="fa-solid fa-circle" style="font-size:7px"></i> جلسة نشطة</div>
         </div>
-    </header>
-
-    <div class="container">
-        <div class="video-panel">
-            <div class="video-header">
-                <div class="status-badge" id="cameraStatus">
-                    <i class="fa-solid fa-circle"></i>
-                    <span id="cameraStatusText">يبحث عن المريض...</span>
-                </div>
-                <div style="color: rgba(255,255,255,0.8); font-size: 16px; font-weight: 600;">
-                    <i class="fa-solid fa-video"></i> الكاميرا الحية
-                </div>
-            </div>
-            <div class="video-container">
-                <video id="input_video"></video>
-                <canvas id="output_canvas"></canvas>
-                
-                <div class="metrics-overlay">
-                    <i class="fa-solid fa-gauge-high"></i> FPS: <span id="fps">0.0</span>
+        <div class="messages" id="messages">
+            <div class="welcome" id="welcome">
+                <h2><i class="fa-solid fa-hand-sparkles"></i> مرحباً!</h2>
+                <p>قم بالإشارة أمام الكاميرا وامسك الإشارة حتى تمتلئ الشريط.<br>
+                   ثم اضغط <strong>إرسال</strong> لإرسال رسالتك للطبيب.</p>
+                <div class="signs-grid" id="signsList">
+                    <span class="sign-tag">⏳ جاري التحميل...</span>
                 </div>
             </div>
         </div>
-
-        <div class="info-panel">
-            <div class="card">
-                <div class="card-title">
-                    <i class="fa-solid fa-hospital-user"></i> بيانات الحالة
-                </div>
-                <div class="patient-card">
-                    <div class="info-item">
-                        <div class="info-label">طبيعة الاتصال</div>
-                        <div class="info-value" style="color: var(--primary);">ترجمة لغة الإشارة الفورية</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">حالة المريض</div>
-                        <div class="info-value">تواصل بصري</div>
-                    </div>
-                </div>
+        <div class="send-bar">
+            <div class="hint">
+                <i class="fa-solid fa-hand" style="color:var(--primary)"></i>
+                <span id="hintText">أشِر أمام الكاميرا لبناء رسالتك...</span>
+                <span class="wcount" id="wcount" style="display:none">0 كلمة</span>
             </div>
-
-            <div class="card translation-card">
-                <div class="card-title">
-                    <i class="fa-solid fa-language" style="font-size: 24px; color: var(--primary);"></i> الترجمة الحية المباشرة
-                </div>
-                <div class="translation-box">
-                    <div class="prediction-text" id="predictionText">في انتظار الإشارة...</div>
-                    <div class="confidence-wrapper" id="confidenceWrapper">
-                        <div class="confidence-bar-container">
-                            <div class="confidence-bar" id="confidenceBar"></div>
-                        </div>
-                        <div class="confidence-text" id="confidenceText">الدقة: 0%</div>
-                    </div>
-                </div>
-            </div>
+            <button class="btn-clear" id="btnClear" onclick="clearSentence()" style="display:none">
+                <i class="fa-solid fa-xmark"></i> مسح
+            </button>
+            <button class="btn-send" id="btnSend" onclick="sendMessage()" disabled>
+                <i class="fa-solid fa-paper-plane"></i> إرسال
+            </button>
         </div>
     </div>
 
-    <script>
-        const videoElement = document.getElementById('input_video');
-        const canvasElement = document.getElementById('output_canvas');
-        const canvasCtx = canvasElement.getContext('2d');
-        const fpsText = document.getElementById('fps');
-        const predictionTextEl = document.getElementById('predictionText');
-        const confidenceWrapper = document.getElementById('confidenceWrapper');
-        const confidenceBar = document.getElementById('confidenceBar');
-        const confidenceText = document.getElementById('confidenceText');
-        const statusBadge = document.getElementById('cameraStatus');
-        const statusText = document.getElementById('cameraStatusText');
+    <!-- ── Video panel ── -->
+    <div class="video-panel">
+        <div class="vpanel-header">
+            <div class="vtitle"><i class="fa-solid fa-video"></i> الكاميرا الحية</div>
+            <div style="display:flex;align-items:center;gap:7px;font-size:12px">
+                <div class="sdot" id="sdot"></div>
+                <span id="stext" style="color:var(--muted)">جاري البحث...</span>
+            </div>
+        </div>
+        <div class="vid-wrap">
+            <video id="input_video" playsinline muted autoplay></video>
+            <canvas id="canvas"></canvas>
+            <div class="fps-tag"><i class="fa-solid fa-gauge-high"></i> <span id="fps">0</span> fps</div>
+            <div class="hands-tag" id="handsBadge" style="display:none"></div>
+        </div>
 
-        let lastPrediction = "";
-        let frameCount = 0;
-        let lastTime = Date.now();
-        const sessionId = Math.random().toString(36).substring(7);
+        <!-- Prediction -->
+        <div class="pred-box">
+            <div class="pred-state" id="predState">في انتظار اليد...</div>
+            <div class="pred-word neutral" id="predWord">—</div>
 
-        function onResults(results) {
-            // Update FPS
-            frameCount++;
-            const now = Date.now();
-            if (now - lastTime >= 1000) {
-                fpsText.innerText = (frameCount * 1000 / (now - lastTime)).toFixed(1);
-                frameCount = 0;
-                lastTime = now;
-            }
+            <!-- Hold progress segments -->
+            <div class="hold-wrap" id="holdWrap" style="display:none">
+                <div class="hold-segments" id="holdSegs"></div>
+            </div>
 
-            // Draw to canvas
-            canvasCtx.save();
-            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
-            
-            let landmarks = null;
-            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-                landmarks = results.multiHandLandmarks[0];
-                for (const handLandmarks of results.multiHandLandmarks) {
-                    drawConnectors(canvasCtx, handLandmarks, HAND_CONNECTIONS, {color: '#00e5ff', lineWidth: 4});
-                    drawLandmarks(canvasCtx, handLandmarks, {color: '#ffffff', lineWidth: 1, radius: 3});
-                }
-                statusBadge.classList.add('active');
-                statusText.innerText = "يتم رصد الحركات...";
-            } else {
-                statusBadge.classList.remove('active');
-                statusText.innerText = "لا توجد يد في الإطار";
-            }
-            canvasCtx.restore();
+            <!-- Confidence bar -->
+            <div class="conf-row" id="confRow" style="display:none">
+                <div class="cbar-wrap"><div class="cbar" id="confBar"></div></div>
+                <div class="clabel" id="confLabel">0%</div>
+            </div>
 
-            // Send landmarks to server
-            sendToPredict(landmarks);
-        }
+            <!-- Buffer fill bar -->
+            <div class="buf-row" id="bufRow">
+                <div class="buf-label">جهوزية</div>
+                <div class="buf-bar-wrap"><div class="buf-bar" id="bufBar"></div></div>
+            </div>
+        </div>
 
-        async function sendToPredict(landmarks) {
+        <!-- Sentence builder -->
+        <div class="sent-box">
+            <div class="sent-label"><i class="fa-solid fa-pen-to-square"></i> الجملة الحالية</div>
+            <div class="sent-words" id="sentWords">
+                <span class="no-words">الكلمات ستظهر هنا...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"><i class="fa-solid fa-check-circle"></i> <span id="toastText"></span></div>
+
+<script>
+// ================================================================
+// DOM
+// ================================================================
+const videoEl   = document.getElementById('input_video');
+const canvasEl  = document.getElementById('canvas');
+const ctx       = canvasEl.getContext('2d');
+const fpsEl     = document.getElementById('fps');
+const predState = document.getElementById('predState');
+const predWord  = document.getElementById('predWord');
+const holdWrap  = document.getElementById('holdWrap');
+const holdSegs  = document.getElementById('holdSegs');
+const confRow   = document.getElementById('confRow');
+const confBar   = document.getElementById('confBar');
+const confLabel = document.getElementById('confLabel');
+const bufRow    = document.getElementById('bufRow');
+const bufBar    = document.getElementById('bufBar');
+const sdot      = document.getElementById('sdot');
+const stext     = document.getElementById('stext');
+const sentWords = document.getElementById('sentWords');
+const hintText  = document.getElementById('hintText');
+const wcount    = document.getElementById('wcount');
+const btnSend   = document.getElementById('btnSend');
+const btnClear  = document.getElementById('btnClear');
+const welcome   = document.getElementById('welcome');
+const handsBadge= document.getElementById('handsBadge');
+
+// ================================================================
+// State
+// ================================================================
+const sessionId  = Math.random().toString(36).substring(2, 9);
+let sentence     = [];
+let msgCount     = 0;
+
+// Word detection state machine
+let holdWord     = '';
+let holdCount    = 0;
+const HOLD_NEEDED = 5;          // تنبؤات متتالية لتأكيد الكلمة
+let lastConfirmedWord = '';
+let lastConfirmedAt   = 0;
+const SAME_WORD_GAP_MS = 2000;  // 2 ثانية قبل تكرار نفس الكلمة
+
+// Render state
+let landmarks2   = null;
+let handedness2  = null;
+
+// Throttle predictions
+let predicting   = false;
+let lastPredMs   = 0;
+const PRED_INTERVAL = 120; // ms بين كل طلب تنب�// ================================================================
+// Manual Hand Connections (لتفادي أي أخطاء في المكاتب الخارجية)
+// ================================================================
+const MY_HAND_CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]
+];
+
+// ================================================================
+// MediaPipe
+// ================================================================
+const hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+hands.setOptions({ maxNumHands: 2, modelComplexity: 1,
+                   minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+hands.onResults(onResults);
+
+function onResults(results) {
+    // حساب الـ FPS
+    fCount++;
+    const now = Date.now();
+    if (now - fTime >= 1000) {
+        fpsEl.textContent = Math.round(fCount * 1000 / (now - fTime));
+        fCount = 0; fTime = now;
+    }
+
+    // تنظيف اللوحة (canvas شفاف)
+    ctx.save();
+    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        landmarks2  = results.multiHandLandmarks;
+        handedness2 = results.multiHandedness;
+        const n     = landmarks2.length;
+        sdot.classList.add('on');
+        stext.textContent = n === 2 ? 'يدان 🤲' : 'يد ✋';
+        handsBadge.style.display = 'block';
+        handsBadge.textContent   = n === 2 ? '🤲 يدان' : '✋ يد';
+
+        // رسم النقاط والروابط
+        landmarks2.forEach((hl, i) => {
+            const isR = handedness2[i].classification[0].label === 'Right';
+            drawConnectors(ctx, hl, MY_HAND_CONNECTIONS,
+                { color: isR ? '#00e5ff' : '#ff6b9d', lineWidth: 4 });
+            drawLandmarks(ctx, hl,
+                { color: isR ? '#ffffff' : '#ffcce0', lineWidth: 2, radius: 5 });
+        });
+    } else {ndedness;
+        const n     = landmarks2.length;
+        sdot.classList.add('on');
+        stext.textContent = n === 2 ? 'يدان 🤲' : 'يد ✋';
+        handsBadge.style.display = 'block';
+        handsBadge.textContent   = n === 2 ? '🤲 يدان' : '✋ يد';
+
+        // رسم النقاط والروابط
+        landmarks2.forEach((hl, i) => {
+            const isR = handedness2[i].classification[0].label === 'Right';
+            drawConnectors(ctx, hl, HAND_CONNECTIONS,
+                { color: isR ? '#00e5ff' : '#ff6b9d', lineWidth: 4 });
+            drawLandmarks(ctx, hl,
+                { color: isR ? '#ffffff' : '#ffcce0', lineWidth: 2, radius: 5 });
+        });
+    } else {
+        landmarks2  = null;
+        handedness2 = null;
+        sdot.classList.remove('on');
+        stext.textContent = 'لا توجد يد';
+        handsBadge.style.display = 'none';
+    }
+    ctx.restore();
+
+    const nowMs = Date.now();
+    if (!predicting && nowMs - lastPredMs >= PRED_INTERVAL) {
+        lastPredMs = nowMs;
+        doPredict(landmarks2 ? landmarks2.map((hl, i) => ({
+            landmarks:  hl.map(lm => ({ x: lm.x, y: lm.y, z: lm.z })),
+            handedness: handedness2[i].classification[0].label
+        })) : []);
+    }
+}
+
+async function doPredict(handsData) {
+    predicting = true;
+    try {
+        const r = await fetch('/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uid: sessionId, hands_data: handsData })
+        });
+        const d = await r.json();
+        handlePred(d);
+    } catch (e) { /* network error, ignore */ }
+    finally { predicting = false; }
+}
+
+// ================================================================
+// Camera (Native getUserMedia لضمان سلاسة عالية جداً وبدون تعليق)
+// ================================================================
+let lastVideoTime = -1;
+
+async function processVideoFrame() {
+    if (!videoEl.paused && !videoEl.ended) {
+        if (videoEl.currentTime !== lastVideoTime) {
+            lastVideoTime = videoEl.currentTime;
             try {
-                const response = await fetch('/predict', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        uid: sessionId,
-                        landmarks: landmarks
-                    })
-                });
-                const data = await response.json();
-                updateUI(data);
-            } catch (err) {
-                console.error("Prediction error:", err);
+                await hands.send({ image: videoEl });
+            } catch (e) {
+                console.error("MediaPipe Error:", e);
             }
         }
+    }
+    requestAnimationFrame(processVideoFrame);
+}
 
-        function updateUI(data) {
-            let text = data.prediction;
-            
-            // Animation on change
-            if (text !== lastPrediction && text !== "جاري التعرف..." && text !== "لا توجد يد في الكاميرا") {
-                predictionTextEl.classList.add('updated');
-                setTimeout(() => predictionTextEl.classList.remove('updated'), 200);
-                lastPrediction = text;
-            }
+navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: { ideal: 30 } } })
+    .then((stream) => {
+        videoEl.srcObject = stream;
+        videoEl.play();
+        
+        // جلب الدقة الفعلية التي أعطتها الكاميرا وضبط اللوحة عليها لضمان تطابق النقاط تماماً
+        videoEl.onloadedmetadata = () => {
+            canvasEl.width = videoEl.videoWidth;
+            canvasEl.height = videoEl.videoHeight;
+        };
 
-            // Reset and set styles
-            predictionTextEl.className = 'prediction-text';
-            if (text === 'الم' || text === 'ألم') {
-                predictionTextEl.classList.add('pain');
-                confidenceBar.style.backgroundColor = 'var(--danger)';
-            } else if (text === 'حمل') {
-                predictionTextEl.classList.add('preg');
-                confidenceBar.style.backgroundColor = 'var(--success)';
-            } else {
-                confidenceBar.style.backgroundColor = 'var(--primary)';
-            }
+        requestAnimationFrame(processVideoFrame);
 
-            if (text === "لا توجد يد في الكاميرا" || text === "جاري التعرف...") {
-                predictionTextEl.innerText = text === "لا توجد يد في الكاميرا" ? "في انتظار الإشارة..." : text;
-                predictionTextEl.style.fontSize = "36px";
-                predictionTextEl.style.color = "rgba(255,255,255,0.4)";
-                confidenceWrapper.style.opacity = '0';
-            } else {
-                predictionTextEl.innerText = text;
-                predictionTextEl.style.fontSize = text.length > 15 ? "42px" : "64px";
-                predictionTextEl.style.color = "";
-                
-                if (data.confidence > 0) {
-                    confidenceWrapper.style.opacity = '1';
-                    const pct = Math.round(data.confidence * 100);
-                    confidenceBar.style.width = pct + '%';
-                    confidenceText.innerText = `الدقة: ${pct}%`;
-                } else {
-                    confidenceWrapper.style.opacity = '0';
-                }
-            }
+        const ov = document.getElementById('overlay');
+        ov.style.opacity = '0';
+        setTimeout(() => ov.style.display = 'none', 500);
+    })
+    .catch(err => {
+        document.getElementById('overlay').innerHTML =
+            `<div style="color:var(--danger);font-size:17px;padding:30px;text-align:center">
+                ❌ خطأ في الكاميرا<br><small style="color:#888;font-size:13px">${err.message}</small>
+             </div>`;
+    });
+
+// ================================================================
+// Prediction handler — state machine
+// ================================================================
+function handlePred(data) {
+    const { status, prediction, confidence, hand_detected,
+            buffer_fill, buffer_needed, top3 } = data;
+
+    // ── شريط جهوزية البفر (دائماً مرئي) ──────────────────────
+    const bufPct = buffer_needed > 0 ? Math.min((buffer_fill / buffer_needed) * 100, 100) : 100;
+    bufBar.style.width  = bufPct + '%';
+    bufRow.style.display = 'flex';
+
+    // ── لا توجد يد → إعادة تعيين كاملة ───────────────────────
+    if (!hand_detected || status === 'no_hand') {
+        resetHold();
+        showState('waiting', '—', 0, 'في انتظار اليد...');
+        return;
+    }
+
+    // ── بفر يمتلئ ─────────────────────────────────────────────
+    if (status === 'filling') {
+        showState('filling', '...', 0,
+            `تهيئة... ${buffer_fill}/${buffer_needed}`);
+        return;
+    }
+
+    // ── لا كشف واضح — عرض الاحتمال الأعلى بلون رمادي ─────────
+    if (status !== 'detected') {
+        // لا نُقلّص holdCount — فقط لا نزيده
+        // نعرض الكلمة المحتملة حتى لو الثقة منخفضة
+        const hint = (top3 && top3.length > 0) ? top3[0].label : '...';
+        const hConf = (top3 && top3.length > 0) ? top3[0].confidence : 0;
+        showState('uncertain', hint, hConf, 'جاري التعرف...');
+        if (holdCount > 0) {
+            updateSegments(holdCount, holdWord, false);
         }
+        return;
+    }
 
-        const hands = new Hands({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-        });
+    // ── كشف واضح بثقة كافية ──────────────────────────────────
+    const word = prediction;
 
-        hands.setOptions({
-            maxNumHands: 2,
-            modelComplexity: 1,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5
-        });
+    // فحص cooldown لنفس الكلمة
+    if (word === lastConfirmedWord && (Date.now() - lastConfirmedAt) < SAME_WORD_GAP_MS) {
+        showState('cooldown', word, confidence,
+            `انتظر قليلاً قبل "${word}" مجدداً`);
+        updateSegments(0, word, false);
+        return;
+    }
 
-        hands.onResults(onResults);
+    // تحديث hold counter
+    if (word === holdWord) {
+        holdCount = Math.min(holdCount + 1, HOLD_NEEDED);
+    } else {
+        holdWord  = word;
+        holdCount = 1;
+    }
 
-        const camera = new Camera(videoElement, {
-            onFrame: async () => {
-                await hands.send({image: videoElement});
-            },
-            width: 1280,
-            height: 720
-        });
+    updateSegments(holdCount, word, false);
+    showState('holding', word, confidence,
+        holdCount >= HOLD_NEEDED ? '✓ تمت الإضافة!' : `امسك... ${holdCount}/${HOLD_NEEDED}`);
 
-        camera.start().then(() => {
-            document.getElementById('loading_overlay').style.opacity = '0';
-            setTimeout(() => {
-                document.getElementById('loading_overlay').style.display = 'none';
-            }, 500);
-        });
+    // ── تأكيد الكلمة ─────────────────────────────────────────
+    if (holdCount >= HOLD_NEEDED) {
+        confirmWord(word);
+        lastConfirmedWord = word;
+        lastConfirmedAt   = Date.now();
+        holdWord  = '';
+        holdCount = 0;
+        updateSegments(0, word, true);
 
-        // Handle window resize
-        window.addEventListener('resize', () => {
-            canvasElement.width = canvasElement.clientWidth;
-            canvasElement.height = canvasElement.clientHeight;
-        });
-        canvasElement.width = canvasElement.clientWidth;
-        canvasElement.height = canvasElement.clientHeight;
+        // مؤقت: أظهر confirmed ثم عد للكشف
+        predWord.classList.add('confirmed');
+        predState.textContent = '✓ تمت الإضافة!';
+        setTimeout(() => {
+            predWord.classList.remove('confirmed');
+            showState('detecting', '...', 0, 'جاري التعرف...');
+            updateSegments(0, '', false);
+        }, 900);
+    }
+}
 
-    </script>
+// ── عرض الحالة ────────────────────────────────────────────────
+function showState(state, word, conf, label) {
+    predState.textContent = label;
+    predWord.className    = 'pred-word';
+
+    if (state === 'waiting') {
+        predWord.classList.add('neutral');
+        predWord.textContent   = '—';
+        confRow.style.display  = 'none';
+        holdWrap.style.display = 'none';
+        return;
+    }
+
+    if (state === 'filling') {
+        predWord.classList.add('neutral');
+        predWord.textContent   = '...';
+        confRow.style.display  = 'none';
+        holdWrap.style.display = 'none';
+        return;
+    }
+
+    if (state === 'uncertain') {
+        // نعرض الكلمة المحتملة بلون باهت حتى يعرف المستخدم أن النظام يعمل
+        predWord.style.opacity = '0.45';
+        predWord.textContent   = word || '...';
+        holdWrap.style.display = 'none';
+        confRow.style.display  = conf > 0 ? 'flex' : 'none';
+        if (conf > 0) {
+            const p = Math.round(conf * 100);
+            confBar.style.width      = p + '%';
+            confLabel.textContent    = p + '%';
+            confBar.style.background = 'var(--warn)';
+        }
+        return;
+    }
+    predWord.style.opacity = '1'; // reset opacity for other states
+
+    if (state === 'detecting') {
+        predWord.classList.add('neutral');
+        predWord.textContent   = word || '...';
+        confRow.style.display  = 'none';
+        holdWrap.style.display = 'none';
+        return;
+    }
+
+    if (state === 'cooldown') {
+        predWord.classList.add('neutral');
+        predWord.textContent   = word;
+        confRow.style.display  = 'none';
+        holdWrap.style.display = 'none';
+        return;
+    }
+
+    if (state === 'holding') {
+        if (word === 'الم') predWord.classList.add('pain');
+        predWord.textContent   = word;
+        holdWrap.style.display = 'block';
+        confRow.style.display  = 'flex';
+        const p = Math.round(conf * 100);
+        confBar.style.width      = p + '%';
+        confLabel.textContent    = p + '%';
+        confBar.style.background = word === 'الم' ? 'var(--danger)' : 'var(--primary)';
+        return;
+    }
+}
+
+function updateSegments(filled, word, isConfirmed) {
+    const segs = holdSegs.querySelectorAll('.seg');
+    segs.forEach((s, i) => {
+        s.className = 'seg';
+        if (i < filled) {
+            s.classList.add('filled');
+            if (word === 'الم')    s.classList.add('pain');
+            if (isConfirmed)       s.classList.add('confirmed');
+        }
+    });
+}
+
+function resetHold() {
+    holdWord  = '';
+    holdCount = 0;
+    updateSegments(0, '', false);
+}
+
+// ================================================================
+// Sentence building
+// ================================================================
+function confirmWord(w) {
+    sentence.push(w);
+    renderSentence();
+    // اهتزاز بصري للكلمة المضافة
+    predWord.classList.add('pop');
+    setTimeout(() => predWord.classList.remove('pop'), 250);
+}
+
+function renderSentence() {
+    if (sentence.length === 0) {
+        sentWords.innerHTML = '<span class="no-words">الكلمات ستظهر هنا...</span>';
+        wcount.style.display  = 'none';
+        btnSend.disabled      = true;
+        btnClear.style.display = 'none';
+        hintText.textContent  = 'أشِر أمام الكاميرا لبناء رسالتك...';
+    } else {
+        sentWords.innerHTML = sentence.map((w, i) =>
+            `<span class="chip" title="اضغط للحذف" onclick="removeWord(${i})">${w}</span>`
+        ).join('');
+        wcount.style.display   = 'inline-flex';
+        wcount.textContent     = sentence.length + ' كلمة';
+        btnSend.disabled       = false;
+        btnClear.style.display = 'flex';
+        hintText.textContent   = 'رسالتك جاهزة — اضغط إرسال ↓';
+    }
+}
+
+function removeWord(idx) {
+    sentence.splice(idx, 1);
+    renderSentence();
+}
+
+function clearSentence() {
+    sentence = [];
+    renderSentence();
+    resetHold();
+}
+
+// ================================================================
+// Chat
+// ================================================================
+function sendMessage() {
+    if (sentence.length === 0) return;
+    const txt  = sentence.join(' ');
+    const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    if (welcome) welcome.style.display = 'none';
+    appendMsg('patient', txt, time, ++msgCount);
+    clearSentence();
+    showToast('تم الإرسال ✓');
+    scrollBottom();
+
+    // رد الطبيب
+    setTimeout(() => {
+        const typing = appendTyping();
+        setTimeout(() => {
+            typing.remove();
+            appendMsg('doctor', doctorReply(txt),
+                new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+                ++msgCount);
+            scrollBottom();
+        }, 1800 + Math.random() * 900);
+    }, 600);
+}
+
+function appendMsg(role, txt, time, id) {
+    const d = document.createElement('div');
+    d.className = `msg ${role}`;
+    d.id = `msg-${id}`;
+    d.innerHTML = `<div class="bubble">${txt}</div>
+        <div class="meta">
+            ${role === 'patient' ? '<i class="fa-solid fa-hand-wave"></i> أنت' : '<i class="fa-solid fa-user-doctor"></i> الطبيب'}
+            <span>·</span><span>${time}</span>
+        </div>`;
+    document.getElementById('messages').appendChild(d);
+    scrollBottom();
+    return d;
+}
+
+function appendTyping() {
+    const d = document.createElement('div');
+    d.className = 'msg doctor';
+    d.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>
+        <div class="meta" style="margin-top:3px"><i class="fa-solid fa-user-doctor"></i> الطبيب يكتب...</div>`;
+    document.getElementById('messages').appendChild(d);
+    scrollBottom();
+    return d;
+}
+
+function doctorReply(t) {
+    const replies = [
+        `فهمت: "${t}" — سأعالج هذه الحالة فوراً.`,
+        `شكراً. سجّلت: "${t}". هل هناك أعراض أخرى؟`,
+        `استلمت رسالتك: "${t}". الفريق الطبي في الطريق.`,
+        `مفهوم: "${t}". سأطلب الفحوصات اللازمة الآن.`,
+    ];
+    return replies[Math.floor(Math.random() * replies.length)];
+}
+
+function scrollBottom() {
+    const m = document.getElementById('messages');
+    setTimeout(() => m.scrollTop = m.scrollHeight, 50);
+}
+
+function showToast(msg) {
+    document.getElementById('toastText').textContent = msg;
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Keyboard shortcuts ────────────────────────────────────────
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !btnSend.disabled) sendMessage();
+    if (e.key === 'Escape') clearSentence();
+});
+</script>
 </body>
 </html>
