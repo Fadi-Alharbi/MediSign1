@@ -1,290 +1,198 @@
-import numpy as np
-import pickle
+"""
+خادم نظام ترجمة لغة الإشارة الطبية
+
+التدفق:
+  المتصفح (MediaPipe) يتتبع اليدين والوجه ويقطع الحركة إلى "إشارات"
+  (تبدأ عند ظهور اليد وتنتهي عند نزولها أو توقفها) ثم يرسل الإشارة كاملة:
+    POST /recognize  → الكلمة + أفضل 3 احتمالات (بنفس كود التدريب sign_core.py)
+    POST /compose    → ترتيب الكلمات في جملة عربية صحيحة (sentence.py)
+  وضع التدريب:
+    POST /samples    → حفظ إشارة مسجلة من الكاميرا كمثال تدريب جديد
+    POST /retrain    → إعادة تدريب النموذج بالفيديوهات + العينات المسجلة
+
+التشغيل:  python app.py   ثم افتح http://localhost:5000
+"""
+
+import json
 import os
-from collections import deque
-from flask import Flask, render_template, request, jsonify
+import pickle
+import threading
+import time
+import traceback
+
+import numpy as np
+from flask import Flask, jsonify, render_template, request
 from flask_cors import CORS
+
+import sentence
+from sign_core import decide, features_from_frames
 
 app = Flask(__name__)
 CORS(app)
 
-MODEL_FILE  = "models/sign_model.pkl"
-SCALER_FILE = "models/scaler.pkl"
+MODEL_FILE = "models/sign_model.pkl"
+LIVE_DIR = "dataset_live"          # عينات مسجلة من الكاميرا
+MAX_FRAMES = 400
 
-CONFIDENCE_THRESHOLD  = 0.40   # أدنى حد للثقة
-FRAMES_TO_CAPTURE     = 30    # نافذة انزلاقية
-MIN_FRAMES_TO_PREDICT = 5     # انتظار 5 إطارات قبل أول تنبؤ
-SMOOTH_FRAMES         = 5     # smoothing queue: تصويت على آخر 5 تنبؤات
-
-LABEL_DETECTING = "جاري التعرف..."
-LABEL_NOTHING   = "لا شيء"
-LABEL_NO_HAND   = "لا توجد يد في الكاميرا"
-
-MOTION_LABELS    = {"الم"}
-MOTION_ZC_THRESH = 0.08
-
-FINGER_LANDMARKS = {
-    'thumb':  [1, 2, 3, 4], 'index':  [5, 6, 7, 8],
-    'middle': [9, 10, 11, 12], 'ring': [13, 14, 15, 16],
-    'pinky':  [17, 18, 19, 20],
-}
-FINGER_NAMES = list(FINGER_LANDMARKS.keys())
-WRIST_IDX    = 0
-
-user_buffers = {}
-
-if os.path.exists(MODEL_FILE) and os.path.exists(SCALER_FILE):
-    with open(MODEL_FILE, 'rb') as f:
-        model_data = pickle.load(f)
-    with open(SCALER_FILE, 'rb') as f:
-        scaler = pickle.load(f)
-    model        = model_data['model']
-    classes      = model_data['classes']
-    FEATURE_SIZE = model_data.get('feature_size', 533)
-    print(f"✅ النموذج محمّل — الفئات: {classes} — ميزات: {FEATURE_SIZE}")
-else:
-    model, scaler, classes = None, None, []
-    FEATURE_SIZE = 533
-    print("⚠️  النموذج غير موجود!")
+STATE = {"bundle": None, "loaded_at": None}
+TRAIN = {"running": False, "log": [], "started": None, "finished": None, "error": None}
 
 
-def angle(a, b, c):
-    ba, bc = a - b, c - b
-    ma, mb = np.linalg.norm(ba), np.linalg.norm(bc)
-    if ma < 1e-8 or mb < 1e-8:
-        return 180.0
-    return np.degrees(np.arccos(np.clip(np.dot(ba, bc) / (ma * mb), -1.0, 1.0)))
+def load_model():
+    if not os.path.exists(MODEL_FILE):
+        STATE["bundle"] = None
+        print("⚠️  النموذج غير موجود — شغّل step1_extract.py ثم step2_train.py")
+        return
+    with open(MODEL_FILE, "rb") as f:
+        bundle = pickle.load(f)
+    STATE["bundle"] = bundle
+    STATE["loaded_at"] = time.time()
+    print(f"✅ النموذج محمّل: {bundle['model_name']} — الكلمات: {bundle['classes']}")
 
 
-def one_hand_features(lm_json):
-    pts = np.array([[l['x'], l['y'], l['z']] for l in lm_json])
-    w   = pts[WRIST_IDX]
-
-    ca = np.array([angle(pts[FINGER_LANDMARKS[fn][0]],
-                         pts[FINGER_LANDMARKS[fn][1]],
-                         pts[FINGER_LANDMARKS[fn][3]]) / 180.0
-                   for fn in FINGER_NAMES])
-
-    cr = []
-    for fn in FINGER_NAMES:
-        idx = FINGER_LANDMARKS[fn]
-        tw = np.linalg.norm(pts[idx[3]] - w)
-        mw = np.linalg.norm(pts[idx[0]] - w)
-        if mw < 1e-8:
-            cr.append(0.0)
-            continue
-        fl  = sum(np.linalg.norm(pts[idx[i+1]] - pts[idx[i]]) for i in range(3))
-        md  = mw + fl
-        cr.append(1.0 - np.clip(tw / (md if md > 1e-8 else 1.0), 0, 1))
-    cr = np.array(cr)
-
-    ref = np.linalg.norm(pts[9] - w)
-    ref = ref if ref > 1e-8 else 1.0
-    fd  = np.array([np.linalg.norm(pts[FINGER_LANDMARKS[fn][3]] - w) / ref
-                    for fn in FINGER_NAMES])
-
-    pc   = np.mean([pts[0], pts[5], pts[9], pts[13], pts[17]], axis=0)
-    ref2 = np.linalg.norm(pts[9] - pts[0])
-    ref2 = ref2 if ref2 > 1e-8 else 1.0
-    pd   = np.array([np.linalg.norm(pts[FINGER_LANDMARKS[fn][3]] - pc) / ref2
-                     for fn in FINGER_NAMES])
-
-    op   = np.array([angle(pts[4], w, pts[20]) / 180.0])
-    tips = [pts[FINGER_LANDMARKS[fn][3]] for fn in FINGER_NAMES]
-    ifd  = np.array([np.linalg.norm(tips[i] - tips[i+1]) / ref for i in range(4)])
-    nc   = ((pts - w) / ref).flatten()
-
-    return np.concatenate([ca, cr, fd, pd, op, ifd, nc])  # 88
+load_model()
 
 
-def two_hand_frame_features(hands_data):
-    right = np.zeros(88)
-    left  = np.zeros(88)
-    for h in hands_data:
-        feat = one_hand_features(h['landmarks'])
-        if h['handedness'] == 'Right':
-            right = feat
-        else:
-            left = feat
-    return np.concatenate([right, left])  # 176
+def _valid_frames(data):
+    frames = data.get("frames") or []
+    faces = data.get("faces")
+    width = float(data.get("width") or 640)
+    height = float(data.get("height") or 480)
+    frames = frames[-MAX_FRAMES:]
+    if faces is not None:
+        faces = faces[-MAX_FRAMES:]
+        if len(faces) != len(frames):
+            faces = None
+    return frames, faces, width, height
 
 
-def zc(signal):
-    if len(signal) < 3:
-        return 0
-    d = np.diff(signal)
-    return np.sum(np.abs(np.diff(np.sign(d))) > 0)
+def _word_classes(b):
+    if not b:
+        return []
+    return [c for c in b["classes"] if c != b.get("unknown_label")]
 
 
-def temporal_features(frame_buffer):
-    arr     = np.array(frame_buffer)
-    mean_f  = arr.mean(axis=0)
-    std_f   = arr.std(axis=0)
-    range_f = arr.max(axis=0) - arr.min(axis=0)
-    zc_vals = np.array([zc(arr[:, i]) / max(len(arr) - 2, 1) for i in range(5)])
-    return np.concatenate([mean_f, std_f, range_f, zc_vals])  # 533
-
-
-@app.route('/')
+@app.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-@app.route('/predict', methods=['POST'])
-def predict():
-    if model is None:
-        return jsonify({"error": "Model not loaded"}), 500
-
-    data       = request.json
-    hands_data = data.get('hands_data', [])
-    uid        = data.get('uid', 'default')
-
-    if uid not in user_buffers:
-        user_buffers[uid] = {
-            'frame_buffer': deque(maxlen=FRAMES_TO_CAPTURE),
-            'pred_queue':   deque(maxlen=SMOOTH_FRAMES),
-        }
-
-    buf       = user_buffers[uid]['frame_buffer']
-    pred_q    = user_buffers[uid]['pred_queue']
-    n_hands   = len(hands_data)
-
-    # ── لا توجد أيدي → مسح الكل ───────────────────────────────
-    if not hands_data:
-        buf.clear()
-        pred_q.clear()
-        return jsonify({
-            "status":        "no_hand",
-            "prediction":    LABEL_NO_HAND,
-            "confidence":    0.0,
-            "hand_detected": False,
-            "hands_count":   0,
-            "buffer_fill":   0,
-            "buffer_needed": MIN_FRAMES_TO_PREDICT,
-            "top3":          []
-        })
-
-    # ── إضافة الإطار ─────────────────────────────────────────
-    frame_feat = two_hand_frame_features(hands_data)
-    buf.append(frame_feat)
-    buf_fill = len(buf)
-
-    # ── البفر لا يزال يمتلئ ───────────────────────────────────
-    if buf_fill < MIN_FRAMES_TO_PREDICT:
-        return jsonify({
-            "status":        "filling",
-            "prediction":    LABEL_DETECTING,
-            "confidence":    0.0,
-            "hand_detected": True,
-            "hands_count":   n_hands,
-            "buffer_fill":   buf_fill,
-            "buffer_needed": MIN_FRAMES_TO_PREDICT,
-            "top3":          []
-        })
-
-    # ── استخراج الميزات ───────────────────────────────────────
-    feat = temporal_features(buf)
-    if len(feat) != FEATURE_SIZE:
-        return jsonify({
-            "status":        "error",
-            "prediction":    LABEL_DETECTING,
-            "confidence":    0.0,
-            "hand_detected": True,
-            "hands_count":   n_hands,
-            "buffer_fill":   buf_fill,
-            "buffer_needed": MIN_FRAMES_TO_PREDICT,
-            "top3":          []
-        })
-
-    # ── تشغيل النموذج ─────────────────────────────────────────
-    feat_scaled = scaler.transform([feat])
-    proba       = model.predict_proba(feat_scaled)[0]
-
-    top3_idx = np.argsort(proba)[::-1][:3]
-    top3     = [{"label": classes[i], "confidence": round(float(proba[i]), 3)}
-                for i in top3_idx if proba[i] > 0.01]
-
-    raw_idx    = int(top3_idx[0])
-    confidence = float(proba[raw_idx])
-    label      = classes[raw_idx]
-
-    # ── فلتر حركة "الم" ────────────────────────────────────────
-    is_motion_ok = True
-    if label in MOTION_LABELS:
-        zc_seg = feat[-5:]
-        if float(np.mean(zc_seg)) <= MOTION_ZC_THRESH:
-            is_motion_ok = False
-
-    # ── تحديث قائمة التنبؤات (Smoothing) ──────────────────────
-    if is_motion_ok and label != LABEL_NOTHING and confidence >= CONFIDENCE_THRESHOLD:
-        pred_q.append(raw_idx)
-    else:
-        pred_q.append(-1)
-
-    # ── تصويت أغلبية على آخر SMOOTH_FRAMES تنبؤات ─────────────
-    if len(pred_q) < 3:
-        # لم تتراكم بيانات كافية للتصويت بعد
-        return jsonify({
-            "status":        "uncertain",
-            "prediction":    label if confidence >= CONFIDENCE_THRESHOLD else LABEL_DETECTING,
-            "confidence":    confidence,
-            "hand_detected": True,
-            "hands_count":   n_hands,
-            "buffer_fill":   buf_fill,
-            "buffer_needed": MIN_FRAMES_TO_PREDICT,
-            "top3":          top3
-        })
-
-    preds      = list(pred_q)
-    vote_count = {}
-    for p in preds:
-        vote_count[p] = vote_count.get(p, 0) + 1
-
-    best_idx   = max(vote_count, key=vote_count.get)
-    best_votes = vote_count[best_idx]
-    min_votes  = max(2, len(preds) // 3)   # يكفي ثلث الأصوات على الأقل
-
-    if best_idx == -1 or best_votes < min_votes:
-        return jsonify({
-            "status":        "uncertain",
-            "prediction":    label if confidence >= CONFIDENCE_THRESHOLD else LABEL_DETECTING,
-            "confidence":    confidence,
-            "hand_detected": True,
-            "hands_count":   n_hands,
-            "buffer_fill":   buf_fill,
-            "buffer_needed": MIN_FRAMES_TO_PREDICT,
-            "top3":          top3
-        })
-
-    # ── إشارة مكتشفة بثقة ────────────────────────────────────
-    final_label = classes[best_idx]
-    final_conf  = float(proba[best_idx])
-
+@app.route("/status")
+def status():
+    b = STATE["bundle"]
     return jsonify({
-        "status":        "detected",
-        "prediction":    final_label,
-        "confidence":    final_conf,
-        "hand_detected": True,
-        "hands_count":   n_hands,
-        "buffer_fill":   buf_fill,
-        "buffer_needed": MIN_FRAMES_TO_PREDICT,
-        "top3":          top3
+        "model_loaded": b is not None,
+        "classes": _word_classes(b),
+        "random_reject_rate": round(b.get("random_reject_rate", 0), 3) if b else None,
+        "model_name": b["model_name"] if b else None,
+        "honest_accuracy": round(b.get("cv_balanced_acc", 0), 3) if b else None,
+        "videos_per_class": b.get("videos_per_class") if b else {},
+        "claude": sentence.claude_status(),
+        "training": {k: TRAIN[k] for k in ("running", "started", "finished", "error")},
     })
 
 
-@app.route('/get_classes', methods=['GET'])
+@app.route("/get_classes")
 def get_classes():
-    return jsonify({"classes": [c for c in classes if c != LABEL_NOTHING]})
+    return jsonify({"classes": _word_classes(STATE["bundle"])})
 
 
-@app.route('/reset_session', methods=['POST'])
-def reset_session():
-    uid = request.json.get('uid', 'default')
-    if uid in user_buffers:
-        del user_buffers[uid]
-    return jsonify({"status": "ok"})
+@app.route("/recognize", methods=["POST"])
+def recognize():
+    b = STATE["bundle"]
+    if b is None:
+        return jsonify({"error": "model_not_loaded"}), 503
+    frames, faces, width, height = _valid_frames(request.json or {})
+    feat = features_from_frames(frames, width, height, faces)
+    if feat is None:
+        return jsonify({"accepted": False, "reason": "too_short", "top": []})
+
+    proba = b["model"].predict_proba(feat.reshape(1, -1))[0]
+    # "غير معروف" = حركة ليست إشارة (حك الرأس، تعديل الملابس...) → لا نخمّن
+    accepted, reason, top = decide(proba, b["model"].classes_, b["classes"],
+                                   b.get("unknown_label"))
+    return jsonify({"accepted": accepted, "reason": reason, "top": top,
+                    "label": top[0]["label"], "confidence": top[0]["confidence"]})
 
 
-if __name__ == '__main__':
+@app.route("/compose", methods=["POST"])
+def compose():
+    data = request.json or {}
+    signs = data.get("signs") or []
+    use_claude = bool(data.get("use_claude", True))
+    try:
+        return jsonify(sentence.compose(signs, use_claude=use_claude))
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+
+# ─────────────────────────────────────────────────────────────
+# وضع التدريب: تسجيل عينات من الكاميرا + إعادة التدريب
+# ─────────────────────────────────────────────────────────────
+@app.route("/samples", methods=["POST"])
+def save_sample():
+    data = request.json or {}
+    label = (data.get("label") or "").strip()
+    if not label or any(ch in label for ch in '/\\:*?"<>|') or label.startswith("."):
+        return jsonify({"error": "invalid_label"}), 400
+    frames, faces, width, height = _valid_frames(data)
+    if features_from_frames(frames, width, height, faces) is None:
+        return jsonify({"error": "too_short"}), 400
+    folder = os.path.join(LIVE_DIR, label)
+    os.makedirs(folder, exist_ok=True)
+    name = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}.json"
+    with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+        json.dump({"label": label, "frames": frames, "faces": faces,
+                   "width": width, "height": height}, f)
+    counts = {d: len(os.listdir(os.path.join(LIVE_DIR, d)))
+              for d in os.listdir(LIVE_DIR) if os.path.isdir(os.path.join(LIVE_DIR, d))}
+    return jsonify({"ok": True, "file": name, "live_counts": counts})
+
+
+@app.route("/samples", methods=["GET"])
+def list_samples():
+    counts = {}
+    if os.path.isdir(LIVE_DIR):
+        counts = {d: len(os.listdir(os.path.join(LIVE_DIR, d)))
+                  for d in os.listdir(LIVE_DIR) if os.path.isdir(os.path.join(LIVE_DIR, d))}
+    return jsonify({"live_counts": counts})
+
+
+def _run_training():
+    import io
+    import contextlib
+    import step2_train
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            step2_train.main()
+        load_model()
+        TRAIN["error"] = None
+    except Exception as e:
+        TRAIN["error"] = str(e)
+        traceback.print_exc()
+    finally:
+        TRAIN["log"] = buf.getvalue().splitlines()[-40:]
+        TRAIN["running"] = False
+        TRAIN["finished"] = time.time()
+
+
+@app.route("/retrain", methods=["POST"])
+def retrain():
+    if TRAIN["running"]:
+        return jsonify({"ok": False, "reason": "already_running"}), 409
+    TRAIN.update(running=True, started=time.time(), finished=None, error=None, log=[])
+    threading.Thread(target=_run_training, daemon=True).start()
+    return jsonify({"ok": True})
+
+
+@app.route("/retrain", methods=["GET"])
+def retrain_status():
+    return jsonify(TRAIN)
+
+
+if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port, debug=False)
+    print(f"🌐 افتح المتصفح على: http://localhost:{port}")
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)

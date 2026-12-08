@@ -1,28 +1,21 @@
-# Use an official Python runtime as a parent image
-FROM python:3.9-slim
+# صورة تشغيل الخادم (مثلاً على Hugging Face Spaces)
+FROM python:3.11-slim
 
-# Set the working directory in the container
 WORKDIR /app
 
-# Install system dependencies for OpenCV (even if processed on client, some libraries might need them)
-RUN apt-get update && apt-get install -y \
-    libgl1-mesa-glx \
+# مكتبات نظام يحتاجها OpenCV (يُستخدم في step1_extract.py فقط)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the current directory contents into the container at /app
-COPY . /app
-
-# Install any needed packages specified in requirements.txt
+COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Make port 7860 available to the world outside this container
-# Hugging Face Spaces uses port 7860 by default
-EXPOSE 7860
+COPY . /app
 
-# Define environment variable for Flask
-ENV FLASK_APP=app.py
+# Hugging Face Spaces يستخدم المنفذ 7860
+EXPOSE 7860
 ENV PORT=7860
 
-# Run app.py when the container launches
 CMD ["python", "app.py"]

@@ -1,0 +1,23 @@
+{
+  "_شرح": "قاموس ترتيب الجمل. كل كلمة إشارة لها مجموعة وترتيب وصيغة. عند إضافة إشارة جديدة (مجلد جديد في dataset) أضفها هنا.",
+  "groups_order": ["greeting", "state", "symptom", "other"],
+  "groups": {
+    "greeting": {
+      "_شرح": "عبارة ثابتة: تُرتّب الكلمات حسب order، وإذا ظهرت كلمتان أو أكثر تُكمَل العبارة حتى آخر كلمة ظهرت",
+      "template": ["السلام", "عليكم", "رحمة", "الله", "بركاته"],
+      "complete_phrase": true
+    },
+    "state":   { "joiner": " و" },
+    "symptom": { "joiner": " و" },
+    "other":   { "joiner": " " }
+  },
+  "words": {
+    "السلام": { "group": "greeting", "form": "السلام" },
+    "عليكم":  { "group": "greeting", "form": "عليكم" },
+    "رحمة":   { "group": "greeting", "form": "ورحمة", "needs_next": true },
+    "الله":   { "group": "greeting", "form": "الله" },
+    "بركاته": { "group": "greeting", "form": "وبركاته" },
+    "حمل":    { "group": "state",    "form": "أنا حامل" },
+    "الم":    { "group": "symptom",  "form": "أشعر بألم" }
+  }
+}

@@ -1,760 +1,684 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام الترجمة الطبية - لغة الإشارة</title>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif}
-        :root{
-            --primary:#00e5ff;--primary-d:#00b8cc;--bg:#030d1c;
-            --surface:rgba(11,46,89,0.35);--border:rgba(0,229,255,0.18);
-            --text:#e0f7fa;--muted:rgba(224,247,250,0.5);
-            --danger:#ff4d6d;--success:#00e676;--warn:#ffd740;
-        }
-        body{background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الترجمة الطبية - لغة الإشارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif}
+:root{
+  --primary:#00e5ff;--primary-d:#00b8cc;--bg:#030d1c;
+  --surface:rgba(11,46,89,0.35);--border:rgba(0,229,255,0.18);
+  --text:#e0f7fa;--muted:rgba(224,247,250,0.55);
+  --danger:#ff4d6d;--success:#00e676;--warn:#ffd740;--rec:#ff5252;
+}
+body{background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit}
 
-        /* ── Header ── */
-        header{padding:12px 28px;display:flex;justify-content:space-between;align-items:center;
-               border-bottom:1px solid var(--border);background:rgba(3,13,28,0.92);
-               backdrop-filter:blur(12px);z-index:20;flex-shrink:0}
-        .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;color:var(--primary)}
-        .doctor-info{display:flex;align-items:center;gap:10px}
-        .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#0b2e59);
-                display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
-        .dname{font-weight:700;font-size:15px}
-        .ddept{font-size:11px;color:var(--muted)}
+header{padding:10px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px;
+  border-bottom:1px solid var(--border);background:rgba(3,13,28,0.92);flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;color:var(--primary)}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:12px;padding:4px 11px;border-radius:20px;border:1px solid var(--border);
+  background:rgba(0,229,255,0.06);color:var(--muted);display:flex;align-items:center;gap:6px}
+.pill b{color:var(--text)}
+.pill.ok{color:var(--success);border-color:rgba(0,230,118,0.3)}
+.modes{display:flex;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;padding:3px}
+.modes button{border:none;background:none;color:var(--muted);padding:6px 14px;border-radius:9px;
+  cursor:pointer;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+.modes button.on{background:var(--primary);color:#030d1c}
 
-        /* ── Layout ── */
-        .main{display:flex;flex:1;height:calc(100vh - 65px);overflow:hidden}
+.main{display:flex;flex:1;overflow:hidden}
 
-        /* ── Chat panel ── */
-        .chat-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
-        .chat-header{padding:13px 22px;border-bottom:1px solid var(--border);
-                     background:rgba(3,13,28,0.7);backdrop-filter:blur(10px);
-                     display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
-        .chat-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px}
-        .session-badge{font-size:11px;padding:3px 10px;background:rgba(0,230,118,0.1);
-                       color:var(--success);border:1px solid rgba(0,230,118,0.25);border-radius:20px}
-        .messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
-        .messages::-webkit-scrollbar{width:3px}
-        .messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.chat-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.welcome{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  padding:24px;text-align:center;max-width:560px;margin:auto}
+.welcome h2{font-size:20px;color:var(--primary);margin-bottom:10px}
+.welcome ol{text-align:right;color:var(--muted);font-size:14px;line-height:1.9;padding-right:20px}
+.signs-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:14px}
+.sign-tag{background:rgba(0,229,255,0.1);border:1px solid var(--border);color:var(--primary);
+  padding:4px 13px;border-radius:18px;font-size:13px}
+.msg{display:flex;flex-direction:column;max-width:75%;animation:msgIn .3s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.msg.patient{align-self:flex-start;align-items:flex-start}
+.msg.doctor{align-self:flex-end;align-items:flex-end}
+.bubble{padding:12px 16px;border-radius:17px;line-height:1.7;font-size:17px;font-weight:600;word-break:break-word}
+.msg.patient .bubble{background:rgba(0,229,255,0.13);border:1px solid rgba(0,229,255,0.25);border-bottom-right-radius:5px}
+.msg.doctor .bubble{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-bottom-left-radius:5px;font-weight:500}
+.glosses{font-size:12px;color:var(--muted);margin-top:4px;padding:0 4px}
+.meta{font-size:11px;color:var(--muted);margin-top:3px;padding:0 4px;display:flex;align-items:center;gap:6px}
+.meta .speak{cursor:pointer;color:var(--primary)}
+.src{font-size:10px;padding:1px 7px;border-radius:9px;border:1px solid var(--border)}
 
-        .welcome{background:var(--surface);border:1px solid var(--border);border-radius:18px;
-                 padding:28px;text-align:center;max-width:520px;margin:auto}
-        .welcome h2{font-size:20px;color:var(--primary);margin-bottom:8px}
-        .welcome p{color:var(--muted);font-size:14px;line-height:1.7}
-        .signs-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:16px}
-        .sign-tag{background:rgba(0,229,255,0.1);border:1px solid var(--border);
-                  color:var(--primary);padding:4px 13px;border-radius:18px;font-size:13px}
+.compose{border-top:1px solid var(--border);background:rgba(3,13,28,0.9);padding:12px 18px;flex-shrink:0}
+.cur-label{font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.auto{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:32px;align-items:center}
+.chip{background:rgba(0,229,255,0.14);border:1px solid rgba(0,229,255,0.3);color:var(--primary);
+  padding:4px 12px;border-radius:18px;font-size:14px;font-weight:700;cursor:pointer;animation:chipIn .2s ease}
+.chip:hover{background:rgba(255,77,109,0.15);border-color:var(--danger);color:var(--danger)}
+@keyframes chipIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.no-words{color:var(--muted);font-size:13px;font-style:italic}
+.preview{margin-top:8px;font-size:19px;font-weight:800;min-height:28px;color:var(--text)}
+.preview .note{font-size:11px;font-weight:500;color:var(--warn);margin-right:8px}
+.row{display:flex;gap:10px;margin-top:10px;align-items:center}
+.btn{padding:10px 18px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,0.05);
+  color:var(--text);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s}
+.btn:hover:not(:disabled){background:rgba(255,255,255,0.1)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#030d1c;border:none;
+  box-shadow:0 4px 18px rgba(0,229,255,0.3)}
+.btn.danger{color:var(--danger);border-color:rgba(255,77,109,0.35);background:rgba(255,77,109,0.08)}
+.doctor-row{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.doctor-row input{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:11px;
+  padding:10px 14px;color:var(--text);font-size:14px;outline:none}
+.doctor-row input:focus{border-color:var(--primary)}
 
-        .msg{display:flex;flex-direction:column;max-width:72%;animation:msgIn .3s ease}
-        @keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-        .msg.patient{align-self:flex-end;align-items:flex-end}
-        .msg.doctor {align-self:flex-start;align-items:flex-start}
-        .bubble{padding:13px 17px;border-radius:17px;line-height:1.6;font-size:15px;
-                font-weight:500;word-break:break-word}
-        .msg.patient .bubble{background:rgba(0,229,255,0.13);border:1px solid rgba(0,229,255,0.22);
-                              border-bottom-left-radius:5px}
-        .msg.doctor  .bubble{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);
-                              border-bottom-right-radius:5px}
-        .meta{font-size:10px;color:var(--muted);margin-top:3px;padding:0 4px;display:flex;
-              align-items:center;gap:5px}
-        .typing{display:flex;align-items:center;gap:4px;padding:13px 17px;
-                background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);
-                border-radius:17px;border-bottom-right-radius:5px;width:fit-content}
-        .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);
-                     animation:dot 1.2s infinite}
-        .typing span:nth-child(2){animation-delay:.2s}
-        .typing span:nth-child(3){animation-delay:.4s}
-        @keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+.video-panel{width:430px;min-width:320px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto}
+.vid-wrap{position:relative;background:#000;aspect-ratio:4/3;flex-shrink:0}
+#input_video{display:none}
+#canvas{width:100%;height:100%;display:block;transform:scaleX(-1)}
+.tag{position:absolute;top:10px;background:rgba(0,0,0,0.6);padding:4px 9px;border-radius:7px;
+  border:1px solid rgba(255,255,255,0.1);font-size:12px}
+.fps-tag{right:10px;color:var(--primary);font-family:monospace}
+.face-tag{left:10px;color:var(--muted)}
+.rec-ring{position:absolute;inset:0;border:4px solid transparent;pointer-events:none;transition:border-color .15s}
+.rec-ring.on{border-color:var(--rec);box-shadow:inset 0 0 30px rgba(255,82,82,.35)}
+.rec-ring.train{border-color:var(--warn)}
 
-        /* ── Send bar ── */
-        .send-bar{padding:14px 22px;border-top:1px solid var(--border);
-                  background:rgba(3,13,28,0.88);backdrop-filter:blur(12px);
-                  display:flex;align-items:center;gap:12px;flex-shrink:0}
-        .hint{flex:1;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:7px}
-        .wcount{background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);
-                color:var(--primary);padding:3px 10px;border-radius:18px;font-size:12px;font-weight:600}
-        .btn-clear{padding:10px 18px;border-radius:11px;border:1px solid rgba(255,77,109,0.3);
-                   background:rgba(255,77,109,0.08);color:var(--danger);font-size:13px;
-                   font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
-        .btn-clear:hover{background:rgba(255,77,109,0.2)}
-        .btn-send{padding:12px 26px;border-radius:13px;border:none;
-                  background:linear-gradient(135deg,var(--primary),var(--primary-d));
-                  color:#030d1c;font-size:15px;font-weight:800;cursor:pointer;
-                  transition:all .25s;display:flex;align-items:center;gap:8px;
-                  box-shadow:0 4px 18px rgba(0,229,255,0.35)}
-        .btn-send:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 26px rgba(0,229,255,0.5)}
-        .btn-send:disabled{opacity:.32;cursor:not-allowed;transform:none}
+.pred-box{padding:14px 16px;border-top:1px solid var(--border);background:rgba(0,0,0,0.28)}
+.pred-state{font-size:13px;color:var(--muted);text-align:center;margin-bottom:4px;min-height:18px}
+.pred-word{font-size:40px;font-weight:900;color:var(--primary);text-align:center;min-height:54px;
+  text-shadow:0 0 22px rgba(0,229,255,0.35);transition:all .2s}
+.pred-word.neutral{color:var(--muted);font-size:16px;font-weight:500;text-shadow:none;padding-top:14px}
+.pred-word.faded{opacity:.45}
+.pred-word.ok{color:var(--success);text-shadow:0 0 22px rgba(0,230,118,0.4)}
+.motion{height:4px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;margin-top:6px}
+.motion div{height:100%;width:0;background:var(--rec);transition:width .1s}
+.alts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;min-height:28px}
+.alt-btn{font-size:13px;padding:3px 10px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--border);background:rgba(0,229,255,0.06);color:var(--text)}
+.alt-btn:hover{border-color:var(--primary);color:var(--primary)}
+.alt-btn small{color:var(--muted);margin-right:4px}
 
-        /* ── Video panel ── */
-        .video-panel{width:400px;min-width:300px;background:var(--surface);
-                     border-right:1px solid var(--border);display:flex;flex-direction:column}
-        .vpanel-header{padding:12px 16px;border-bottom:1px solid var(--border);
-                       background:rgba(0,0,0,0.3);display:flex;justify-content:space-between;align-items:center}
-        .vtitle{font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:7px}
-        .sdot{width:9px;height:9px;border-radius:50%;background:var(--danger);animation:blink 1.5s infinite}
-        .sdot.on{background:var(--success)}
-        @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-        .vid-wrap{position:relative;flex:1;background:#000;overflow:hidden}
-        /* الفيديو مرئي لضمان السلاسة العالية (Hardware acceleration) */
-        #input_video{position:absolute;inset:0;width:100%;height:100%;
-                     object-fit:cover;transform:scaleX(-1);z-index:0;background:#000;}
-        /* canvas شفاف تماماً فوق الفيديو، يأخذ نفس الأبعاد تماماً لتتطابق النقاط */
-        #canvas{position:absolute;inset:0;width:100%;height:100%;
-                object-fit:cover;transform:scaleX(-1);z-index:1;background:transparent;pointer-events:none;}
-        .fps-tag{position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.55);
-                 backdrop-filter:blur(4px);padding:4px 9px;border-radius:7px;
-                 border:1px solid rgba(255,255,255,0.1);font-size:12px;
-                 color:var(--primary);font-family:monospace;z-index:2;}
-        .hands-tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,0.55);
-                   backdrop-filter:blur(4px);padding:4px 9px;border-radius:7px;
-                   border:1px solid rgba(255,255,255,0.1);font-size:11px;color:var(--text);z-index:2;}
+.train-box{padding:14px 16px;border-top:1px solid var(--border);display:none}
+.train-box.on{display:block}
+.train-box h3{font-size:15px;color:var(--warn);margin-bottom:6px;display:flex;gap:7px;align-items:center}
+.train-box p{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:10px}
+.train-box select,.train-box input{width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);
+  border-radius:10px;padding:8px 10px;color:var(--text);font-size:14px;margin-bottom:8px}
+.train-box select option{background:#0b2e59}
+.counts{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.counts span{font-size:12px;padding:2px 9px;border-radius:10px;background:rgba(255,255,255,0.06)}
+.counts span.low{color:var(--warn)}
+.log{font-family:monospace;font-size:11px;color:var(--muted);white-space:pre-wrap;max-height:160px;
+  overflow:auto;background:rgba(0,0,0,.3);border-radius:8px;padding:8px;margin-top:8px;display:none}
 
-        /* ── Prediction box ── */
-        .pred-box{padding:14px 16px;border-top:1px solid var(--border);background:rgba(0,0,0,0.28)}
-        .pred-state{font-size:11px;text-transform:uppercase;letter-spacing:.8px;
-                    color:var(--muted);margin-bottom:5px;text-align:center}
-        .pred-word{font-size:38px;font-weight:900;color:var(--primary);text-align:center;
-                   min-height:50px;text-shadow:0 0 22px rgba(0,229,255,0.35);
-                   transition:all .2s ease}
-        .pred-word.neutral{color:var(--muted);font-size:15px;font-weight:400}
-        .pred-word.pain   {color:var(--danger);text-shadow:0 0 22px rgba(255,77,109,0.4)}
-        .pred-word.pop    {transform:scale(1.12)}
-        .pred-word.confirmed{color:var(--success);text-shadow:0 0 22px rgba(0,230,118,0.4)}
-
-        /* hold progress */
-        .hold-wrap{margin-top:9px}
-        .hold-segments{display:flex;gap:3px;justify-content:center;height:6px}
-        .seg{flex:1;max-width:22px;height:100%;border-radius:3px;
-             background:rgba(255,255,255,0.1);transition:background .15s}
-        .seg.filled{background:var(--primary)}
-        .seg.filled.pain{background:var(--danger)}
-        .seg.filled.confirmed{background:var(--success)}
-
-        .conf-row{display:flex;align-items:center;gap:9px;margin-top:9px}
-        .cbar-wrap{flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:8px;overflow:hidden}
-        .cbar{height:100%;width:0%;background:var(--primary);border-radius:8px;transition:width .3s ease}
-        .clabel{font-size:12px;color:var(--muted);white-space:nowrap;min-width:36px;text-align:left}
-
-        /* buffer fill */
-        .buf-row{display:flex;align-items:center;gap:7px;margin-top:6px}
-        .buf-label{font-size:10px;color:var(--muted)}
-        .buf-bar-wrap{flex:1;height:3px;background:rgba(255,255,255,0.06);border-radius:5px;overflow:hidden}
-        .buf-bar{height:100%;width:0%;background:var(--warn);border-radius:5px;transition:width .15s}
-
-        /* ── Sentence builder ── */
-        .sent-box{padding:11px 14px;border-top:1px solid var(--border);
-                  background:rgba(0,229,255,0.03)}
-        .sent-label{font-size:10px;color:var(--muted);margin-bottom:6px;
-                    text-transform:uppercase;letter-spacing:.8px}
-        .sent-words{display:flex;flex-wrap:wrap;gap:5px;min-height:34px;align-items:center}
-        .chip{background:rgba(0,229,255,0.14);border:1px solid rgba(0,229,255,0.28);
-              color:var(--primary);padding:3px 11px;border-radius:18px;font-size:13px;
-              font-weight:600;animation:chipIn .2s ease;cursor:pointer}
-        .chip:hover{background:rgba(255,77,109,0.15);border-color:var(--danger);color:var(--danger)}
-        @keyframes chipIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-        .no-words{color:var(--muted);font-size:13px;font-style:italic}
-
-        /* ── Overlay / Toast ── */
-        #overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
-                 align-items:center;justify-content:center;z-index:100;transition:opacity .5s}
-        .spinner{width:65px;height:65px;border:4px solid var(--border);
-                 border-top:4px solid var(--primary);border-radius:50%;
-                 animation:spin .9s linear infinite;margin-bottom:18px}
-        @keyframes spin{to{transform:rotate(360deg)}}
-        .load-t{font-size:18px;font-weight:700;color:var(--primary)}
-        .load-s{font-size:13px;color:var(--muted);margin-top:6px}
-        .toast{position:fixed;bottom:28px;left:50%;
-               transform:translateX(-50%) translateY(80px);
-               background:rgba(0,230,118,0.14);border:1px solid rgba(0,230,118,0.3);
-               color:var(--success);padding:11px 22px;border-radius:28px;font-weight:600;
-               font-size:14px;z-index:200;transition:transform .35s ease;
-               display:flex;align-items:center;gap:7px;backdrop-filter:blur(10px)}
-        .toast.show{transform:translateX(-50%) translateY(0)}
-    </style>
+#overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:100;transition:opacity .5s;text-align:center;padding:20px}
+.spinner{width:60px;height:60px;border:4px solid var(--border);border-top:4px solid var(--primary);
+  border-radius:50%;animation:spin .9s linear infinite;margin-bottom:18px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(90px);
+  background:rgba(0,230,118,0.15);border:1px solid rgba(0,230,118,0.35);color:var(--success);
+  padding:10px 22px;border-radius:26px;font-weight:700;font-size:14px;z-index:200;transition:transform .35s}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{background:rgba(255,77,109,0.15);border-color:rgba(255,77,109,0.4);color:var(--danger)}
+</style>
 </head>
 <body>
 
 <div id="overlay">
-    <div class="spinner"></div>
-    <div class="load-t">جاري تهيئة الكاميرا...</div>
-    <div class="load-s">يُرجى السماح بالوصول إلى الكاميرا</div>
+  <div class="spinner"></div>
+  <div style="font-size:18px;font-weight:700;color:var(--primary)">جاري تهيئة الكاميرا والنماذج...</div>
+  <div style="font-size:13px;color:var(--muted);margin-top:6px">يُرجى السماح بالوصول إلى الكاميرا</div>
 </div>
 
 <header>
-    <div class="logo"><i class="fa-solid fa-hands-asl-interpreting"></i> نظام الترجمة الطبية</div>
-    <div class="doctor-info">
-        <div><div class="dname">د. محمد الطبيب</div><div class="ddept">قسم الطوارئ · متصل</div></div>
-        <div class="avatar"><i class="fa-solid fa-user-doctor"></i></div>
+  <div class="logo"><i class="fa-solid fa-hands-asl-interpreting"></i> نظام الترجمة الطبية للغة الإشارة</div>
+  <div class="hdr-right">
+    <span class="pill" id="accPill" title="متوسط الدقة لكل كلمة على أمثلة لم يرها النموذج أثناء التدريب"><i class="fa-solid fa-bullseye"></i> الدقة: <b>—</b></span>
+    <span class="pill" id="aiPill"><i class="fa-solid fa-wand-magic-sparkles"></i> ترتيب الجمل: <b>قواعد محلية</b></span>
+    <div class="modes">
+      <button id="modeTranslate" class="on" onclick="setMode('translate')"><i class="fa-solid fa-language"></i> ترجمة</button>
+      <button id="modeTrain" onclick="setMode('train')"><i class="fa-solid fa-graduation-cap"></i> تدريب</button>
     </div>
+  </div>
 </header>
 
 <div class="main">
-    <!-- ── Chat ── -->
-    <div class="chat-panel">
-        <div class="chat-header">
-            <div class="chat-title">
-                <i class="fa-solid fa-comments" style="color:var(--primary)"></i>
-                محادثة المريض - الطبيب
-            </div>
-            <div class="session-badge"><i class="fa-solid fa-circle" style="font-size:7px"></i> جلسة نشطة</div>
-        </div>
-        <div class="messages" id="messages">
-            <div class="welcome" id="welcome">
-                <h2><i class="fa-solid fa-hand-sparkles"></i> مرحباً!</h2>
-                <p>قم بالإشارة أمام الكاميرا وامسك الإشارة حتى تمتلئ الشريط.<br>
-                   ثم اضغط <strong>إرسال</strong> لإرسال رسالتك للطبيب.</p>
-                <div class="signs-grid" id="signsList">
-                    <span class="sign-tag">⏳ جاري التحميل...</span>
-                </div>
-            </div>
-        </div>
-        <div class="send-bar">
-            <div class="hint">
-                <i class="fa-solid fa-hand" style="color:var(--primary)"></i>
-                <span id="hintText">أشِر أمام الكاميرا لبناء رسالتك...</span>
-                <span class="wcount" id="wcount" style="display:none">0 كلمة</span>
-            </div>
-            <button class="btn-clear" id="btnClear" onclick="clearSentence()" style="display:none">
-                <i class="fa-solid fa-xmark"></i> مسح
-            </button>
-            <button class="btn-send" id="btnSend" onclick="sendMessage()" disabled>
-                <i class="fa-solid fa-paper-plane"></i> إرسال
-            </button>
-        </div>
+  <div class="chat-panel">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <h2><i class="fa-solid fa-hand-sparkles"></i> طريقة الاستخدام</h2>
+        <ol>
+          <li>ارفع يدك أمام الكاميرا وأدِّ الإشارة كاملة — يظهر إطار أحمر أثناء التسجيل.</li>
+          <li>أنزل يدك أو توقّف لحظة بعد كل إشارة، فتُضاف الكلمة.</li>
+          <li>بعد آخر كلمة أنزل يديك ثانيتين: يرتّب النظام الكلمات في جملة ويرسلها.</li>
+          <li>إذا أخطأ النظام اضغط على الكلمة الصحيحة من الاقتراحات، أو على الكلمة لحذفها.</li>
+        </ol>
+        <div class="signs-grid" id="signsList"><span class="sign-tag">⏳ جاري التحميل...</span></div>
+      </div>
     </div>
 
-    <!-- ── Video panel ── -->
-    <div class="video-panel">
-        <div class="vpanel-header">
-            <div class="vtitle"><i class="fa-solid fa-video"></i> الكاميرا الحية</div>
-            <div style="display:flex;align-items:center;gap:7px;font-size:12px">
-                <div class="sdot" id="sdot"></div>
-                <span id="stext" style="color:var(--muted)">جاري البحث...</span>
-            </div>
-        </div>
-        <div class="vid-wrap">
-            <video id="input_video" playsinline muted autoplay></video>
-            <canvas id="canvas"></canvas>
-            <div class="fps-tag"><i class="fa-solid fa-gauge-high"></i> <span id="fps">0</span> fps</div>
-            <div class="hands-tag" id="handsBadge" style="display:none"></div>
-        </div>
-
-        <!-- Prediction -->
-        <div class="pred-box">
-            <div class="pred-state" id="predState">في انتظار اليد...</div>
-            <div class="pred-word neutral" id="predWord">—</div>
-
-            <!-- Hold progress segments -->
-            <div class="hold-wrap" id="holdWrap" style="display:none">
-                <div class="hold-segments" id="holdSegs"></div>
-            </div>
-
-            <!-- Confidence bar -->
-            <div class="conf-row" id="confRow" style="display:none">
-                <div class="cbar-wrap"><div class="cbar" id="confBar"></div></div>
-                <div class="clabel" id="confLabel">0%</div>
-            </div>
-
-            <!-- Buffer fill bar -->
-            <div class="buf-row" id="bufRow">
-                <div class="buf-label">جهوزية</div>
-                <div class="buf-bar-wrap"><div class="buf-bar" id="bufBar"></div></div>
-            </div>
-        </div>
-
-        <!-- Sentence builder -->
-        <div class="sent-box">
-            <div class="sent-label"><i class="fa-solid fa-pen-to-square"></i> الجملة الحالية</div>
-            <div class="sent-words" id="sentWords">
-                <span class="no-words">الكلمات ستظهر هنا...</span>
-            </div>
-        </div>
+    <div class="compose">
+      <div class="cur-label">
+        <span><i class="fa-solid fa-pen-to-square"></i> الكلمات الملتقطة (اضغط على كلمة لحذفها)</span>
+        <label class="auto"><input type="checkbox" id="autoSend" checked> إرسال تلقائي عند إنزال اليدين</label>
+      </div>
+      <div class="chips" id="chips"><span class="no-words">الكلمات ستظهر هنا...</span></div>
+      <div class="preview" id="preview"></div>
+      <div class="row">
+        <button class="btn primary" id="btnSend" onclick="sendSentence()" disabled><i class="fa-solid fa-paper-plane"></i> إرسال الجملة</button>
+        <button class="btn danger" id="btnClear" onclick="clearWords()" disabled><i class="fa-solid fa-xmark"></i> مسح</button>
+        <span style="flex:1"></span>
+        <span style="font-size:12px;color:var(--muted)" id="autoHint"></span>
+      </div>
+      <div class="doctor-row">
+        <input id="doctorInput" placeholder="رد الطبيب... (يُعرض للمريض نصاً)" onkeydown="if(event.key==='Enter')sendDoctor()">
+        <button class="btn" onclick="sendDoctor()"><i class="fa-solid fa-user-doctor"></i> إرسال</button>
+      </div>
     </div>
+  </div>
+
+  <div class="video-panel">
+    <div class="vid-wrap">
+      <video id="input_video" playsinline muted autoplay></video>
+      <canvas id="canvas"></canvas>
+      <div class="rec-ring" id="recRing"></div>
+      <div class="tag fps-tag"><span id="fps">0</span> fps</div>
+      <div class="tag face-tag" id="faceTag">الوجه: —</div>
+    </div>
+
+    <div class="pred-box">
+      <div class="pred-state" id="predState">ارفع يدك للبدء</div>
+      <div class="pred-word neutral" id="predWord">—</div>
+      <div class="motion"><div id="motionBar"></div></div>
+      <div class="alts" id="alts"></div>
+    </div>
+
+    <div class="train-box" id="trainBox">
+      <h3><i class="fa-solid fa-graduation-cap"></i> وضع التدريب</h3>
+      <p>كل إشارة تؤديها الآن تُحفظ مثالاً للكلمة المختارة (بدل ترجمتها).
+         سجّل 5–10 أمثلة لكل كلمة، ويُفضّل من أكثر من شخص وبزوايا مختلفة، ثم اضغط «إعادة التدريب».
+         الأمثلة المسجلة من نفس الكاميرا تحسّن الدقة كثيراً.</p>
+      <select id="trainWord"></select>
+      <input id="newWord" placeholder="اكتب الكلمة الجديدة..." style="display:none">
+      <div class="counts" id="counts"></div>
+      <div class="row" style="margin-top:4px">
+        <button class="btn" id="btnRetrain" onclick="retrain()"><i class="fa-solid fa-rotate"></i> إعادة التدريب</button>
+        <span style="font-size:12px;color:var(--muted)" id="trainStatus"></span>
+      </div>
+      <div class="log" id="trainLog"></div>
+    </div>
+  </div>
 </div>
 
-<div class="toast" id="toast"><i class="fa-solid fa-check-circle"></i> <span id="toastText"></span></div>
+<div class="toast" id="toast"></div>
 
 <script>
-// ================================================================
-// DOM
-// ================================================================
-const videoEl   = document.getElementById('input_video');
-const canvasEl  = document.getElementById('canvas');
-const ctx       = canvasEl.getContext('2d');
-const fpsEl     = document.getElementById('fps');
-const predState = document.getElementById('predState');
-const predWord  = document.getElementById('predWord');
-const holdWrap  = document.getElementById('holdWrap');
-const holdSegs  = document.getElementById('holdSegs');
-const confRow   = document.getElementById('confRow');
-const confBar   = document.getElementById('confBar');
-const confLabel = document.getElementById('confLabel');
-const bufRow    = document.getElementById('bufRow');
-const bufBar    = document.getElementById('bufBar');
-const sdot      = document.getElementById('sdot');
-const stext     = document.getElementById('stext');
-const sentWords = document.getElementById('sentWords');
-const hintText  = document.getElementById('hintText');
-const wcount    = document.getElementById('wcount');
-const btnSend   = document.getElementById('btnSend');
-const btnClear  = document.getElementById('btnClear');
-const welcome   = document.getElementById('welcome');
-const handsBadge= document.getElementById('handsBadge');
+// ═══════════════════════════════════════════════════════════════
+// إعدادات تقطيع الحركة إلى إشارات
+// (اختُبرت على فيديوهات التدريب: 54 من 60 فيديو تعطي إشارة واحدة بالضبط)
+// ═══════════════════════════════════════════════════════════════
+const SEG = {
+  START_FRAMES: 3,       // إطارات متتالية فيها يد لبدء التسجيل
+  GONE_MS: 250,          // اختفاء اليد بهذه المدة = نهاية الإشارة
+  STILL_THR: 0.02,       // حركة أقل من هذا (نسبةً لحجم الكف لكل إطار) = توقف
+  STILL_MS: 700,         // توقف بهذه المدة = نهاية الإشارة
+  MIN_MS: 500,           // أقصر إشارة
+  MAX_MS: 4000,          // أطول إشارة
+  MIN_HAND_FRAMES: 8,
+};
+const AUTO_SEND_MS = 2200; // بعد آخر كلمة: إنزال اليدين بهذه المدة = إرسال الجملة
 
-// ================================================================
-// State
-// ================================================================
-const sessionId  = Math.random().toString(36).substring(2, 9);
-let sentence     = [];
-let msgCount     = 0;
+const $ = id => document.getElementById(id);
+const videoEl = $('input_video'), canvasEl = $('canvas'), ctx = canvasEl.getContext('2d');
 
-// Word detection state machine
-let holdWord     = '';
-let holdCount    = 0;
-const HOLD_NEEDED = 5;          // تنبؤات متتالية لتأكيد الكلمة
-let lastConfirmedWord = '';
-let lastConfirmedAt   = 0;
-const SAME_WORD_GAP_MS = 2000;  // 2 ثانية قبل تكرار نفس الكلمة
+let mode = 'translate';
+let classes = [];
+let words = [];          // [{label, top:[{label,confidence}], justAdded}]
+let lastFace = null;     // [cx, cy, w] معياري 0..1
+let fCount = 0, fTime = performance.now();
+let lastHandsSeenAt = 0, lastWordAt = 0, sending = false;
+let seg = { state: 'idle', frames: [], faces: [], seen: 0, ema: 0, still: 0, gone: 0,
+            length: 0, handFrames: 0, prev: null, lastT: 0 };
 
-// Render state
-let landmarks2   = null;
-let handedness2  = null;
-
-// Throttle predictions
-let predicting   = false;
-let lastPredMs   = 0;
-const PRED_INTERVAL = 120; // ms بين كل طلب تنب�// ================================================================
-// Manual Hand Connections (لتفادي أي أخطاء في المكاتب الخارجية)
-// ================================================================
-const MY_HAND_CONNECTIONS = [
-  [0, 1], [1, 2], [2, 3], [3, 4],
-  [0, 5], [5, 6], [6, 7], [7, 8],
-  [5, 9], [9, 10], [10, 11], [11, 12],
-  [9, 13], [13, 14], [14, 15], [15, 16],
-  [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]
-];
-
-// ================================================================
-// MediaPipe
-// ================================================================
+// ═══════════════════════════════════════════════════════════════
+// MediaPipe: اليدان + الوجه (موضع اليد بالنسبة للوجه جزء من الإشارة)
+// ═══════════════════════════════════════════════════════════════
 const hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-hands.setOptions({ maxNumHands: 2, modelComplexity: 1,
-                   minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-hands.onResults(onResults);
+hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+hands.onResults(onHands);
 
-function onResults(results) {
-    // حساب الـ FPS
-    fCount++;
-    const now = Date.now();
-    if (now - fTime >= 1000) {
-        fpsEl.textContent = Math.round(fCount * 1000 / (now - fTime));
-        fCount = 0; fTime = now;
+const faceDet = new FaceDetection({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${f}` });
+faceDet.setOptions({ model: 'short', minDetectionConfidence: 0.5 });
+faceDet.onResults(r => {
+  if (r.detections && r.detections.length) {
+    const b = r.detections[0].boundingBox;
+    lastFace = [b.xCenter, b.yCenter, b.width];
+    $('faceTag').textContent = 'الوجه: ✓';
+  } else {
+    lastFace = null;
+    $('faceTag').textContent = 'الوجه: غير ظاهر';
+  }
+});
+
+const CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+
+function handLabel(h) {
+  if (!h) return 'Right';
+  return h.label || (h.classification && h.classification[0] && h.classification[0].label) || 'Right';
+}
+
+function onHands(results) {
+  fCount++;
+  const now = performance.now();
+  if (now - fTime >= 1000) { $('fps').textContent = Math.round(fCount * 1000 / (now - fTime)); fCount = 0; fTime = now; }
+
+  ctx.save();
+  ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  ctx.drawImage(results.image, 0, 0, canvasEl.width, canvasEl.height);
+  const lms = results.multiHandLandmarks || [];
+  const hd = results.multiHandedness || [];
+  const frame = lms.map((hl, i) => ({ pts: hl.map(p => [p.x, p.y, p.z]), label: handLabel(hd[i]) }));
+  lms.forEach((hl, i) => {
+    const color = frame[i].label === 'Right' ? '#00e5ff' : '#ff6b9d';
+    drawConnectors(ctx, hl, CONNECTIONS, { color, lineWidth: 4 });
+    drawLandmarks(ctx, hl, { color: '#fff', lineWidth: 1, radius: 3 });
+  });
+  ctx.restore();
+
+  if (frame.length) lastHandsSeenAt = now;
+  segmentStep(frame, now);
+  checkAutoSend(now);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// تقطيع الحركة إلى إشارات
+// ═══════════════════════════════════════════════════════════════
+function frameMotion(frame) {
+  const W = canvasEl.width || 640, H = canvasEl.height || 480;
+  const cur = {};
+  let m = 0;
+  for (const h of frame) {
+    const p = h.pts.map(q => [q[0] * W, q[1] * H]);
+    const palm = Math.hypot(p[9][0] - p[0][0], p[9][1] - p[0][1]) + 1e-6;
+    cur[h.label] = p;
+    const q = seg.prev && seg.prev[h.label];
+    if (q) {
+      const d = [0, 8, 12].reduce((s, i) => s + Math.hypot(p[i][0] - q[i][0], p[i][1] - q[i][1]), 0) / 3;
+      m = Math.max(m, d / palm);
     }
+  }
+  seg.prev = frame.length ? cur : null;
+  return m;
+}
 
-    // تنظيف اللوحة (canvas شفاف)
-    ctx.save();
-    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+function segmentStep(frame, now) {
+  const dt = seg.lastT ? Math.min(now - seg.lastT, 200) : 33;
+  seg.lastT = now;
+  const has = frame.length > 0;
+  const m = has ? frameMotion(frame) * (33.3 / dt) : 0;   // معايرة على 30 إطار/ث
+  if (!has) seg.prev = null;
 
-    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-        landmarks2  = results.multiHandLandmarks;
-        handedness2 = results.multiHandedness;
-        const n     = landmarks2.length;
-        sdot.classList.add('on');
-        stext.textContent = n === 2 ? 'يدان 🤲' : 'يد ✋';
-        handsBadge.style.display = 'block';
-        handsBadge.textContent   = n === 2 ? '🤲 يدان' : '✋ يد';
-
-        // رسم النقاط والروابط
-        landmarks2.forEach((hl, i) => {
-            const isR = handedness2[i].classification[0].label === 'Right';
-            drawConnectors(ctx, hl, MY_HAND_CONNECTIONS,
-                { color: isR ? '#00e5ff' : '#ff6b9d', lineWidth: 4 });
-            drawLandmarks(ctx, hl,
-                { color: isR ? '#ffffff' : '#ffcce0', lineWidth: 2, radius: 5 });
-        });
-    } else {ndedness;
-        const n     = landmarks2.length;
-        sdot.classList.add('on');
-        stext.textContent = n === 2 ? 'يدان 🤲' : 'يد ✋';
-        handsBadge.style.display = 'block';
-        handsBadge.textContent   = n === 2 ? '🤲 يدان' : '✋ يد';
-
-        // رسم النقاط والروابط
-        landmarks2.forEach((hl, i) => {
-            const isR = handedness2[i].classification[0].label === 'Right';
-            drawConnectors(ctx, hl, HAND_CONNECTIONS,
-                { color: isR ? '#00e5ff' : '#ff6b9d', lineWidth: 4 });
-            drawLandmarks(ctx, hl,
-                { color: isR ? '#ffffff' : '#ffcce0', lineWidth: 2, radius: 5 });
-        });
+  if (seg.state === 'idle') {
+    if (has) {
+      seg.seen++;
+      seg.frames.push(frame); seg.faces.push(lastFace);
+      if (seg.seen >= SEG.START_FRAMES) {
+        Object.assign(seg, { state: 'rec', ema: 0.1, still: 0, gone: 0, length: seg.seen * dt, handFrames: seg.seen });
+        setRecording(true);
+      }
     } else {
-        landmarks2  = null;
-        handedness2 = null;
-        sdot.classList.remove('on');
-        stext.textContent = 'لا توجد يد';
-        handsBadge.style.display = 'none';
+      seg.seen = 0; seg.frames = []; seg.faces = [];
     }
-    ctx.restore();
+    return;
+  }
 
-    const nowMs = Date.now();
-    if (!predicting && nowMs - lastPredMs >= PRED_INTERVAL) {
-        lastPredMs = nowMs;
-        doPredict(landmarks2 ? landmarks2.map((hl, i) => ({
-            landmarks:  hl.map(lm => ({ x: lm.x, y: lm.y, z: lm.z })),
-            handedness: handedness2[i].classification[0].label
-        })) : []);
+  if (seg.state === 'rec') {
+    seg.length += dt;
+    seg.frames.push(frame); seg.faces.push(lastFace);
+    if (!has) {
+      seg.gone += dt;
+      if (seg.gone >= SEG.GONE_MS) endSegment('idle');
+      return;
     }
+    seg.gone = 0; seg.handFrames++;
+    seg.ema = 0.6 * seg.ema + 0.4 * m;
+    seg.still = seg.ema < SEG.STILL_THR ? seg.still + dt : 0;
+    $('motionBar').style.width = Math.min(100, seg.length / SEG.MAX_MS * 100) + '%';
+    if ((seg.length >= SEG.MIN_MS && seg.still >= SEG.STILL_MS) || seg.length >= SEG.MAX_MS)
+      endSegment('hold');
+    return;
+  }
+
+  if (seg.state === 'hold') {          // بعد التوقف: انتظر حركة جديدة أو نزول اليد
+    if (!has) { seg.state = 'idle'; seg.seen = 0; return; }
+    seg.ema = 0.6 * seg.ema + 0.4 * m;
+    if (seg.ema > SEG.STILL_THR * 2) {
+      Object.assign(seg, { state: 'rec', frames: [frame], faces: [lastFace], still: 0, gone: 0, length: dt, handFrames: 1 });
+      setRecording(true);
+    }
+  }
 }
 
-async function doPredict(handsData) {
-    predicting = true;
+function endSegment(next) {
+  while (seg.frames.length && !seg.frames[seg.frames.length - 1].length) { seg.frames.pop(); seg.faces.pop(); }
+  const payload = { frames: seg.frames, faces: seg.faces, width: canvasEl.width, height: canvasEl.height };
+  const enough = seg.handFrames >= SEG.MIN_HAND_FRAMES && seg.length >= SEG.MIN_MS * 0.6;
+  Object.assign(seg, { state: next, frames: [], faces: [], seen: 0, still: 0, gone: 0, length: 0, handFrames: 0 });
+  setRecording(false);
+  $('motionBar').style.width = '0%';
+  if (!enough) { setPred('حركة قصيرة جداً — أعد الإشارة', '—', 'neutral'); return; }
+  if (mode === 'train') saveSample(payload); else recognize(payload);
+}
+
+function setRecording(on) {
+  $('recRing').className = 'rec-ring' + (on ? (mode === 'train' ? ' on train' : ' on') : '');
+  if (on) setPred(mode === 'train' ? '● يسجّل مثالاً للتدريب...' : '● يسجّل الإشارة...', '...', 'neutral');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// التعرف
+// ═══════════════════════════════════════════════════════════════
+async function recognize(payload) {
+  setPred('جاري التعرف...', '...', 'neutral');
+  try {
+    const r = await fetch('/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json();
+    if (d.error) { setPred('النموذج غير محمّل', '—', 'neutral'); return; }
+    if (!d.top || !d.top.length) { setPred('لم تُلتقط إشارة واضحة', '—', 'neutral'); return; }
+    showAlts(d.top);
+    if (d.accepted) {
+      addWord(d.top[0].label, d.top);
+      setPred(`✓ أُضيفت (${Math.round(d.confidence * 100)}%) — إن كانت خطأ اختر الصحيحة`, d.label, 'ok');
+    } else {
+      const why = d.reason === 'unfamiliar' ? 'حركة غير مألوفة' : 'غير متأكد';
+      setPred(`${why} — اختر الكلمة الصحيحة أو أعد الإشارة`, d.label + '؟', 'faded');
+    }
+  } catch (e) {
+    setPred('تعذّر الاتصال بالخادم', '—', 'neutral');
+  }
+}
+
+function setPred(state, word, cls) {
+  $('predState').textContent = state;
+  const w = $('predWord');
+  w.textContent = word;
+  w.className = 'pred-word' + (cls ? ' ' + cls : '');
+}
+
+function showAlts(top) {
+  $('alts').innerHTML = '';
+  top.forEach(t => {
+    const b = document.createElement('span');
+    b.className = 'alt-btn';
+    b.innerHTML = `${esc(t.label)}<small>${Math.round(t.confidence * 100)}%</small>`;
+    b.onclick = () => pickAlt(t.label);
+    $('alts').appendChild(b);
+  });
+}
+
+function pickAlt(label) {
+  if (mode !== 'translate') return;
+  const last = words[words.length - 1];
+  if (last && last.justAdded) {          // استبدال الكلمة التي أُضيفت للتو
+    last.label = label; last.top = [{ label, confidence: 1 }]; last.justAdded = false;
+  } else {
+    words.push({ label, top: [{ label, confidence: 1 }] });
+  }
+  lastWordAt = Date.now();
+  $('alts').innerHTML = '';
+  setPred('✓ تم التصحيح', label, 'ok');
+  renderWords();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// الكلمات والجملة
+// ═══════════════════════════════════════════════════════════════
+function addWord(label, top) {
+  words.forEach(w => w.justAdded = false);
+  words.push({ label, top, justAdded: true });
+  lastWordAt = Date.now();
+  renderWords();
+}
+
+function removeWord(i) { words.splice(i, 1); renderWords(); }
+function clearWords() { words = []; $('alts').innerHTML = ''; renderWords(); }
+
+let previewSeq = 0;
+async function renderWords() {
+  $('chips').innerHTML = '';
+  if (!words.length) $('chips').innerHTML = '<span class="no-words">الكلمات ستظهر هنا...</span>';
+  words.forEach((w, i) => {
+    const c = document.createElement('span');
+    c.className = 'chip'; c.title = 'اضغط للحذف'; c.textContent = w.label;
+    c.onclick = () => removeWord(i);
+    $('chips').appendChild(c);
+  });
+  $('btnSend').disabled = $('btnClear').disabled = !words.length;
+  if (!words.length) { $('preview').innerHTML = ''; return; }
+  const seq = ++previewSeq;
+  const d = await composeReq(false);            // معاينة فورية بالقواعد المحلية
+  if (seq !== previewSeq || !d || d.error) return;
+  const note = d.notes && d.notes.length ? `<span class="note">(${esc(d.notes.join('، '))})</span>` : '';
+  $('preview').innerHTML = esc(d.sentence) + note;
+}
+
+async function composeReq(useClaude) {
+  try {
+    const r = await fetch('/compose', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ signs: words.map(w => w.top), use_claude: useClaude }) });
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+async function sendSentence() {
+  if (!words.length || sending) return;
+  sending = true;
+  $('btnSend').disabled = true;
+  $('autoHint').textContent = 'جاري ترتيب الجملة...';
+  const d = await composeReq(true);
+  sending = false;
+  $('autoHint').textContent = '';
+  if (!d || d.error) { toast('تعذّر ترتيب الجملة', true); $('btnSend').disabled = false; return; }
+  appendMsg('patient', d.sentence, d.words.join(' · '), d.source);
+  speak(d.sentence);
+  clearWords();
+}
+
+function checkAutoSend(now) {
+  if (mode !== 'translate' || !words.length) { $('autoHint').textContent = ''; return; }
+  if (!$('autoSend').checked || sending || seg.state === 'rec') return;
+  const idle = now - lastHandsSeenAt;
+  if (idle > 600) {
+    const left = Math.max(0, AUTO_SEND_MS - idle);
+    $('autoHint').textContent = `إرسال تلقائي خلال ${(left / 1000).toFixed(1)} ث`;
+    if (idle >= AUTO_SEND_MS) sendSentence();
+  } else {
+    $('autoHint').textContent = 'أنزل يديك للإرسال';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// المحادثة
+// ═══════════════════════════════════════════════════════════════
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function clock() { return new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }); }
+
+function appendMsg(role, text, glosses, source) {
+  const w = $('welcome'); if (w) w.remove();
+  const d = document.createElement('div');
+  d.className = `msg ${role}`;
+  const srcTag = source ? `<span class="src">${source === 'claude' ? 'صياغة Claude' : 'ترتيب محلي'}</span>` : '';
+  d.innerHTML = `<div class="bubble">${esc(text)}</div>
+    ${glosses ? `<div class="glosses">الإشارات: ${esc(glosses)}</div>` : ''}
+    <div class="meta">${role === 'patient' ? '<i class="fa-solid fa-hands"></i> المريض' : '<i class="fa-solid fa-user-doctor"></i> الطبيب'}
+      · ${clock()} ${srcTag}
+      ${role === 'patient' ? '<i class="fa-solid fa-volume-high speak" title="نطق الجملة"></i>' : ''}</div>`;
+  const sp = d.querySelector('.speak');
+  if (sp) sp.onclick = () => speak(text);
+  $('messages').appendChild(d);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+function sendDoctor() {
+  const v = $('doctorInput').value.trim();
+  if (!v) return;
+  appendMsg('doctor', v);
+  $('doctorInput').value = '';
+}
+
+function speak(text) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-SA';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// وضع التدريب
+// ═══════════════════════════════════════════════════════════════
+function setMode(m) {
+  mode = m;
+  $('modeTranslate').classList.toggle('on', m === 'translate');
+  $('modeTrain').classList.toggle('on', m === 'train');
+  $('trainBox').classList.toggle('on', m === 'train');
+  $('alts').innerHTML = '';
+  setPred(m === 'train' ? 'وضع التدريب: اختر الكلمة ثم أدِّ الإشارة' : 'ارفع يدك للبدء', '—', 'neutral');
+  if (m === 'train') loadCounts();
+}
+
+function trainLabel() {
+  const sel = $('trainWord').value;
+  return sel === '__new__' ? $('newWord').value.trim() : sel;
+}
+
+$('trainWord').onchange = () => { $('newWord').style.display = $('trainWord').value === '__new__' ? 'block' : 'none'; };
+
+async function saveSample(payload) {
+  const label = trainLabel();
+  if (!label) { setPred('اكتب اسم الكلمة أولاً', '—', 'neutral'); return; }
+  payload.label = label;
+  try {
+    const r = await fetch('/samples', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json();
+    if (!d.ok) { setPred('لم يُحفظ: الحركة قصيرة أو الاسم غير صالح', '—', 'neutral'); return; }
+    setPred(`✓ حُفظ المثال رقم ${d.live_counts[label] || 0}`, label === '__غير_معروف__' ? 'ليست إشارة' : label, 'ok');
+    renderCounts(d.live_counts);
+  } catch (e) { setPred('تعذّر الحفظ', '—', 'neutral'); }
+}
+
+async function loadCounts() {
+  try { const d = await (await fetch('/samples')).json(); renderCounts(d.live_counts); } catch (e) {}
+}
+
+function renderCounts(c) {
+  const keys = Array.from(new Set([...classes, ...Object.keys(c || {})]));
+  $('counts').innerHTML = keys.map(k => {
+    const n = (c && c[k]) || 0;
+    const name = k === '__غير_معروف__' ? 'ليست إشارة' : k;
+    return `<span class="${n < 5 ? 'low' : ''}">${esc(name)}: ${n}</span>`;
+  }).join('');
+}
+
+async function retrain() {
+  const r = await fetch('/retrain', { method: 'POST' });
+  if (!r.ok) { toast('التدريب يعمل بالفعل', true); return; }
+  $('btnRetrain').disabled = true;
+  $('trainLog').style.display = 'block';
+  $('trainLog').textContent = '';
+  pollTraining();
+}
+
+async function pollTraining() {
+  const d = await (await fetch('/retrain')).json();
+  const secs = d.started ? Math.round(Date.now() / 1000 - d.started) : 0;
+  if (d.running) {
+    $('trainStatus').textContent = `⏳ يتدرّب... ${secs} ث (عدة دقائق)`;
+    setTimeout(pollTraining, 2000);
+    return;
+  }
+  $('btnRetrain').disabled = false;
+  $('trainLog').textContent = (d.log || []).join('\n');
+  if (d.error) { $('trainStatus').textContent = '❌ ' + d.error; toast('فشل التدريب', true); }
+  else { $('trainStatus').textContent = '✅ اكتمل التدريب وحُمّل النموذج الجديد'; toast('تم تحديث النموذج ✓'); loadStatus(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// تهيئة
+// ═══════════════════════════════════════════════════════════════
+function toast(msg, err) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => t.className = 'toast' + (err ? ' err' : ''), 2600);
+}
+
+async function loadStatus() {
+  try {
+    const d = await (await fetch('/status')).json();
+    classes = d.classes || [];
+    $('signsList').innerHTML = classes.length
+      ? classes.map(c => `<span class="sign-tag">${esc(c)}</span>`).join('')
+      : '<span class="sign-tag">⚠️ النموذج غير محمّل</span>';
+    if (d.honest_accuracy != null)
+      $('accPill').innerHTML = `<i class="fa-solid fa-bullseye"></i> الدقة: <b>${Math.round(d.honest_accuracy * 100)}%</b>`;
+    const ai = $('aiPill');
+    if (d.claude && d.claude.enabled) {
+      ai.classList.add('ok');
+      ai.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> ترتيب الجمل: <b>Claude + قواعد</b>';
+    } else {
+      ai.title = 'Claude غير مفعّل (' + ((d.claude && d.claude.reason) || '') + ') — الترتيب يعمل بالقواعد المحلية';
+    }
+    $('trainWord').innerHTML = classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+      '<option value="__غير_معروف__">🚫 حركة ليست إشارة (حك، تعديل نظارة...)</option>' +
+      '<option value="__new__">➕ كلمة جديدة...</option>';
+  } catch (e) { toast('تعذّر الاتصال بالخادم', true); }
+}
+
+let faceTick = 0;
+async function loop() {
+  if (videoEl.readyState >= 2) {
     try {
-        const r = await fetch('/predict', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ uid: sessionId, hands_data: handsData })
-        });
-        const d = await r.json();
-        handlePred(d);
-    } catch (e) { /* network error, ignore */ }
-    finally { predicting = false; }
-}
-
-// ================================================================
-// Camera (Native getUserMedia لضمان سلاسة عالية جداً وبدون تعليق)
-// ================================================================
-let lastVideoTime = -1;
-
-async function processVideoFrame() {
-    if (!videoEl.paused && !videoEl.ended) {
-        if (videoEl.currentTime !== lastVideoTime) {
-            lastVideoTime = videoEl.currentTime;
-            try {
-                await hands.send({ image: videoEl });
-            } catch (e) {
-                console.error("MediaPipe Error:", e);
-            }
-        }
-    }
-    requestAnimationFrame(processVideoFrame);
+      await hands.send({ image: videoEl });
+      if (faceTick++ % 4 === 0) await faceDet.send({ image: videoEl });   // الوجه شبه ثابت: كل 4 إطارات
+    } catch (e) { console.error(e); }
+  }
+  requestAnimationFrame(loop);
 }
 
 navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: { ideal: 30 } } })
-    .then((stream) => {
-        videoEl.srcObject = stream;
-        videoEl.play();
-        
-        // جلب الدقة الفعلية التي أعطتها الكاميرا وضبط اللوحة عليها لضمان تطابق النقاط تماماً
-        videoEl.onloadedmetadata = () => {
-            canvasEl.width = videoEl.videoWidth;
-            canvasEl.height = videoEl.videoHeight;
-        };
+  .then(stream => {
+    videoEl.srcObject = stream;
+    videoEl.onloadedmetadata = () => {
+      videoEl.play();
+      canvasEl.width = videoEl.videoWidth;
+      canvasEl.height = videoEl.videoHeight;
+      requestAnimationFrame(loop);
+      const ov = $('overlay'); ov.style.opacity = '0'; setTimeout(() => ov.style.display = 'none', 500);
+    };
+  })
+  .catch(err => {
+    $('overlay').innerHTML = `<div style="color:var(--danger);font-size:17px">❌ تعذّر فتح الكاميرا<br>
+      <small style="color:#888;font-size:13px">${esc(err.message)}</small></div>`;
+  });
 
-        requestAnimationFrame(processVideoFrame);
-
-        const ov = document.getElementById('overlay');
-        ov.style.opacity = '0';
-        setTimeout(() => ov.style.display = 'none', 500);
-    })
-    .catch(err => {
-        document.getElementById('overlay').innerHTML =
-            `<div style="color:var(--danger);font-size:17px;padding:30px;text-align:center">
-                ❌ خطأ في الكاميرا<br><small style="color:#888;font-size:13px">${err.message}</small>
-             </div>`;
-    });
-
-// ================================================================
-// Prediction handler — state machine
-// ================================================================
-function handlePred(data) {
-    const { status, prediction, confidence, hand_detected,
-            buffer_fill, buffer_needed, top3 } = data;
-
-    // ── شريط جهوزية البفر (دائماً مرئي) ──────────────────────
-    const bufPct = buffer_needed > 0 ? Math.min((buffer_fill / buffer_needed) * 100, 100) : 100;
-    bufBar.style.width  = bufPct + '%';
-    bufRow.style.display = 'flex';
-
-    // ── لا توجد يد → إعادة تعيين كاملة ───────────────────────
-    if (!hand_detected || status === 'no_hand') {
-        resetHold();
-        showState('waiting', '—', 0, 'في انتظار اليد...');
-        return;
-    }
-
-    // ── بفر يمتلئ ─────────────────────────────────────────────
-    if (status === 'filling') {
-        showState('filling', '...', 0,
-            `تهيئة... ${buffer_fill}/${buffer_needed}`);
-        return;
-    }
-
-    // ── لا كشف واضح — عرض الاحتمال الأعلى بلون رمادي ─────────
-    if (status !== 'detected') {
-        // لا نُقلّص holdCount — فقط لا نزيده
-        // نعرض الكلمة المحتملة حتى لو الثقة منخفضة
-        const hint = (top3 && top3.length > 0) ? top3[0].label : '...';
-        const hConf = (top3 && top3.length > 0) ? top3[0].confidence : 0;
-        showState('uncertain', hint, hConf, 'جاري التعرف...');
-        if (holdCount > 0) {
-            updateSegments(holdCount, holdWord, false);
-        }
-        return;
-    }
-
-    // ── كشف واضح بثقة كافية ──────────────────────────────────
-    const word = prediction;
-
-    // فحص cooldown لنفس الكلمة
-    if (word === lastConfirmedWord && (Date.now() - lastConfirmedAt) < SAME_WORD_GAP_MS) {
-        showState('cooldown', word, confidence,
-            `انتظر قليلاً قبل "${word}" مجدداً`);
-        updateSegments(0, word, false);
-        return;
-    }
-
-    // تحديث hold counter
-    if (word === holdWord) {
-        holdCount = Math.min(holdCount + 1, HOLD_NEEDED);
-    } else {
-        holdWord  = word;
-        holdCount = 1;
-    }
-
-    updateSegments(holdCount, word, false);
-    showState('holding', word, confidence,
-        holdCount >= HOLD_NEEDED ? '✓ تمت الإضافة!' : `امسك... ${holdCount}/${HOLD_NEEDED}`);
-
-    // ── تأكيد الكلمة ─────────────────────────────────────────
-    if (holdCount >= HOLD_NEEDED) {
-        confirmWord(word);
-        lastConfirmedWord = word;
-        lastConfirmedAt   = Date.now();
-        holdWord  = '';
-        holdCount = 0;
-        updateSegments(0, word, true);
-
-        // مؤقت: أظهر confirmed ثم عد للكشف
-        predWord.classList.add('confirmed');
-        predState.textContent = '✓ تمت الإضافة!';
-        setTimeout(() => {
-            predWord.classList.remove('confirmed');
-            showState('detecting', '...', 0, 'جاري التعرف...');
-            updateSegments(0, '', false);
-        }, 900);
-    }
-}
-
-// ── عرض الحالة ────────────────────────────────────────────────
-function showState(state, word, conf, label) {
-    predState.textContent = label;
-    predWord.className    = 'pred-word';
-
-    if (state === 'waiting') {
-        predWord.classList.add('neutral');
-        predWord.textContent   = '—';
-        confRow.style.display  = 'none';
-        holdWrap.style.display = 'none';
-        return;
-    }
-
-    if (state === 'filling') {
-        predWord.classList.add('neutral');
-        predWord.textContent   = '...';
-        confRow.style.display  = 'none';
-        holdWrap.style.display = 'none';
-        return;
-    }
-
-    if (state === 'uncertain') {
-        // نعرض الكلمة المحتملة بلون باهت حتى يعرف المستخدم أن النظام يعمل
-        predWord.style.opacity = '0.45';
-        predWord.textContent   = word || '...';
-        holdWrap.style.display = 'none';
-        confRow.style.display  = conf > 0 ? 'flex' : 'none';
-        if (conf > 0) {
-            const p = Math.round(conf * 100);
-            confBar.style.width      = p + '%';
-            confLabel.textContent    = p + '%';
-            confBar.style.background = 'var(--warn)';
-        }
-        return;
-    }
-    predWord.style.opacity = '1'; // reset opacity for other states
-
-    if (state === 'detecting') {
-        predWord.classList.add('neutral');
-        predWord.textContent   = word || '...';
-        confRow.style.display  = 'none';
-        holdWrap.style.display = 'none';
-        return;
-    }
-
-    if (state === 'cooldown') {
-        predWord.classList.add('neutral');
-        predWord.textContent   = word;
-        confRow.style.display  = 'none';
-        holdWrap.style.display = 'none';
-        return;
-    }
-
-    if (state === 'holding') {
-        if (word === 'الم') predWord.classList.add('pain');
-        predWord.textContent   = word;
-        holdWrap.style.display = 'block';
-        confRow.style.display  = 'flex';
-        const p = Math.round(conf * 100);
-        confBar.style.width      = p + '%';
-        confLabel.textContent    = p + '%';
-        confBar.style.background = word === 'الم' ? 'var(--danger)' : 'var(--primary)';
-        return;
-    }
-}
-
-function updateSegments(filled, word, isConfirmed) {
-    const segs = holdSegs.querySelectorAll('.seg');
-    segs.forEach((s, i) => {
-        s.className = 'seg';
-        if (i < filled) {
-            s.classList.add('filled');
-            if (word === 'الم')    s.classList.add('pain');
-            if (isConfirmed)       s.classList.add('confirmed');
-        }
-    });
-}
-
-function resetHold() {
-    holdWord  = '';
-    holdCount = 0;
-    updateSegments(0, '', false);
-}
-
-// ================================================================
-// Sentence building
-// ================================================================
-function confirmWord(w) {
-    sentence.push(w);
-    renderSentence();
-    // اهتزاز بصري للكلمة المضافة
-    predWord.classList.add('pop');
-    setTimeout(() => predWord.classList.remove('pop'), 250);
-}
-
-function renderSentence() {
-    if (sentence.length === 0) {
-        sentWords.innerHTML = '<span class="no-words">الكلمات ستظهر هنا...</span>';
-        wcount.style.display  = 'none';
-        btnSend.disabled      = true;
-        btnClear.style.display = 'none';
-        hintText.textContent  = 'أشِر أمام الكاميرا لبناء رسالتك...';
-    } else {
-        sentWords.innerHTML = sentence.map((w, i) =>
-            `<span class="chip" title="اضغط للحذف" onclick="removeWord(${i})">${w}</span>`
-        ).join('');
-        wcount.style.display   = 'inline-flex';
-        wcount.textContent     = sentence.length + ' كلمة';
-        btnSend.disabled       = false;
-        btnClear.style.display = 'flex';
-        hintText.textContent   = 'رسالتك جاهزة — اضغط إرسال ↓';
-    }
-}
-
-function removeWord(idx) {
-    sentence.splice(idx, 1);
-    renderSentence();
-}
-
-function clearSentence() {
-    sentence = [];
-    renderSentence();
-    resetHold();
-}
-
-// ================================================================
-// Chat
-// ================================================================
-function sendMessage() {
-    if (sentence.length === 0) return;
-    const txt  = sentence.join(' ');
-    const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    if (welcome) welcome.style.display = 'none';
-    appendMsg('patient', txt, time, ++msgCount);
-    clearSentence();
-    showToast('تم الإرسال ✓');
-    scrollBottom();
-
-    // رد الطبيب
-    setTimeout(() => {
-        const typing = appendTyping();
-        setTimeout(() => {
-            typing.remove();
-            appendMsg('doctor', doctorReply(txt),
-                new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-                ++msgCount);
-            scrollBottom();
-        }, 1800 + Math.random() * 900);
-    }, 600);
-}
-
-function appendMsg(role, txt, time, id) {
-    const d = document.createElement('div');
-    d.className = `msg ${role}`;
-    d.id = `msg-${id}`;
-    d.innerHTML = `<div class="bubble">${txt}</div>
-        <div class="meta">
-            ${role === 'patient' ? '<i class="fa-solid fa-hand-wave"></i> أنت' : '<i class="fa-solid fa-user-doctor"></i> الطبيب'}
-            <span>·</span><span>${time}</span>
-        </div>`;
-    document.getElementById('messages').appendChild(d);
-    scrollBottom();
-    return d;
-}
-
-function appendTyping() {
-    const d = document.createElement('div');
-    d.className = 'msg doctor';
-    d.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>
-        <div class="meta" style="margin-top:3px"><i class="fa-solid fa-user-doctor"></i> الطبيب يكتب...</div>`;
-    document.getElementById('messages').appendChild(d);
-    scrollBottom();
-    return d;
-}
-
-function doctorReply(t) {
-    const replies = [
-        `فهمت: "${t}" — سأعالج هذه الحالة فوراً.`,
-        `شكراً. سجّلت: "${t}". هل هناك أعراض أخرى؟`,
-        `استلمت رسالتك: "${t}". الفريق الطبي في الطريق.`,
-        `مفهوم: "${t}". سأطلب الفحوصات اللازمة الآن.`,
-    ];
-    return replies[Math.floor(Math.random() * replies.length)];
-}
-
-function scrollBottom() {
-    const m = document.getElementById('messages');
-    setTimeout(() => m.scrollTop = m.scrollHeight, 50);
-}
-
-function showToast(msg) {
-    document.getElementById('toastText').textContent = msg;
-    const t = document.getElementById('toast');
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-// ── Keyboard shortcuts ────────────────────────────────────────
-document.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !btnSend.disabled) sendMessage();
-    if (e.key === 'Escape') clearSentence();
-});
+loadStatus();
 </script>
 </body>
 </html>

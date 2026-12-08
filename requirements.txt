@@ -1,9 +1,10 @@
+# الخادم (app.py)
 flask
 flask-cors
-numpy
-scikit-learn
-pickle-mixin
-# opencv-python and mediapipe are handled on the client side
-# but kept here if needed for local scripts
+numpy<2
+scikit-learn==1.3.2   # نفس الإصدار الذي حُفظ به النموذج
+anthropic>=0.101      # اختياري: صياغة الجمل بـ Claude (يعمل بدونها بالقواعد المحلية)
+
+# التدريب فقط (step1_extract.py)
 opencv-python
-mediapipe
+mediapipe==0.10.14
