@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الشرح التقني والرياضي — نظام ترجمة لغة الإشارة الطبية</title>
+<style>
+@page { size: A4; margin: 17mm 16mm 18mm 16mm;
+  @bottom-center { content: counter(page); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 9pt; color: #6b7785; } }
+@page :first { @bottom-center { content: none; } }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 10.6pt; line-height: 1.75; color: #1d2733; margin: 0; }
+h1, h2, h3 { color: #0b4f6c; line-height: 1.35; }
+h2 { font-size: 17pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2.5px solid #0b4f6c; break-after: avoid; }
+h2 .n { display: inline-block; min-width: 34px; height: 34px; line-height: 34px; text-align: center; border-radius: 8px; background: #0b4f6c; color: #fff; font-size: 14pt; margin-left: 8px; }
+h3 { font-size: 12.5pt; margin: 18px 0 6px; break-after: avoid; }
+p { margin: 6px 0 8px; text-align: justify; }
+section { margin-top: 30px; }
+.cover { break-after: page; }
+.keep { break-inside: avoid; }
+.m { font-family: "Cambria Math", "Cambria", "Times New Roman", serif; font-size: 1.05em; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.eq { direction: ltr; text-align: center; font-family: "Cambria Math", "Cambria", "Times New Roman", serif; font-size: 12.5pt; background: #f2f7fa; border: 1px solid #d5e4ec; border-radius: 8px; padding: 9px 12px; margin: 8px 0 10px; break-inside: avoid; line-height: 1.9; }
+.eq .lbl { float: right; font-family: "Segoe UI", sans-serif; font-size: 8.5pt; color: #6b7785; }
+code, .code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; direction: ltr; unicode-bidi: isolate; background: #eef2f5; padding: 1px 5px; border-radius: 4px; }
+pre { direction: ltr; text-align: left; font-family: Consolas, monospace; font-size: 8.6pt; line-height: 1.5; background: #1d2733; color: #e8eef3; border-radius: 8px; padding: 10px 12px; break-inside: avoid; white-space: pre-wrap; margin: 8px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.6pt; break-inside: avoid; }
+th { background: #0b4f6c; color: #fff; font-weight: 600; padding: 5px 7px; text-align: right; }
+td { border-bottom: 1px solid #dbe3e9; padding: 4px 7px; vertical-align: top; }
+tr:nth-child(even) td { background: #f7fafb; }
+td.num, th.num { text-align: center; direction: ltr; }
+tr.hl td { background: #e3f4ea !important; font-weight: 600; }
+.box { border-radius: 8px; padding: 9px 13px; margin: 10px 0; break-inside: avoid; }
+.why { background: #fff7e6; border-right: 4px solid #e8a33d; }
+.note { background: #eaf4fb; border-right: 4px solid #2f8fc1; }
+.warn { background: #fdecee; border-right: 4px solid #d6455d; }
+.box b.t { display: block; margin-bottom: 2px; }
+figure { margin: 10px 0 14px; text-align: center; break-inside: avoid; }
+figcaption { font-size: 9pt; color: #5a6672; margin-top: 4px; }
+ol, ul { margin: 4px 0 8px; padding-right: 22px; }
+li { margin: 2px 0; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.cover h1 { font-size: 30pt; margin: 0 0 8px; }
+.cover .sub { font-size: 16pt; color: #2f6f8a; margin-bottom: 26px; }
+.cover .meta { font-size: 11pt; color: #5a6672; line-height: 2; }
+.cover .band { height: 6px; width: 120px; background: #0b4f6c; margin: 22px auto; border-radius: 3px; }
+.toc { columns: 2; column-gap: 30px; text-align: right; margin: 26px auto 0; max-width: 150mm; font-size: 10.5pt; }
+.toc div { break-inside: avoid; padding: 2px 0; border-bottom: 1px dotted #c3d0d8; }
+.toc span { display: inline-block; width: 40px; color: #0b4f6c; font-weight: 700; }
+.grid2 { display: flex; gap: 14px; align-items: flex-start; }
+.grid2 > * { flex: 1; }
+.small { font-size: 9pt; color: #5a6672; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ الغلاف ═══════════════════════ -->
+<div class="cover">
+  <h1>نظام ترجمة لغة الإشارة الطبية</h1>
+  <div class="sub">الشرح التقني والرياضي لكل خطوة في المشروع</div>
+  <div class="band"></div>
+  <div class="meta">
+    مشروع المستشفى الجامعي بمنطقة القصيم<br>
+    من حركة اليد أمام الكاميرا ← إلى جملة عربية في محادثة الطبيب<br>
+    ديسمبر 2026
+  </div>
+  <div class="toc">
+    <div><span>1</span>الصورة الكاملة</div>
+    <div><span>2</span>البيانات: الفيديوهات</div>
+    <div><span>3</span>استخراج النقاط بـ MediaPipe</div>
+    <div><span>4</span>تقطيع الحركة إلى إشارات</div>
+    <div><span>5</span>تحويل الإشارة إلى 863 رقماً</div>
+    <div><span>6</span>تكثير البيانات</div>
+    <div><span>7</span>فئة «غير معروف»</div>
+    <div><span>8</span>النموذج: Random Forest</div>
+    <div><span>9</span>قاعدة القبول والرفض</div>
+    <div><span>10</span>التقييم الصادق والنتائج</div>
+    <div><span>11</span>تصحيح الكلمات بالسياق (Viterbi)</div>
+    <div><span>12</span>صياغة الجملة العربية</div>
+    <div><span>13</span>الخادم وواجهات الـ API</div>
+    <div><span>14</span>وضع التدريب</div>
+    <div><span>15</span>الحدود وطرق التحسين</div>
+    <div><span>ملحق</span>قاموس المصطلحات</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ 1 ═══════════════════════ -->
+<section>
+<h2><span class="n">1</span>الصورة الكاملة</h2>
+<p>المشكلة التي يحلّها المشروع: مريض أصمّ يؤدي إشارات أمام كاميرا، والطبيب يريد أن يقرأ ما يقوله كجملة عربية. المشروع يحوّل <b>فيديو</b> إلى <b>كلمات</b> ثم إلى <b>جملة</b>، وكل خطوة لها أساس رياضي واضح سنشرحه في هذا الملف.</p>
+
+<figure>
+<svg viewBox="0 0 520 351" width="520" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Tahoma, sans-serif" direction="rtl"><defs><marker id="ar" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8aa3b3"/></marker></defs><rect x="60" y="0" width="400" height="30" rx="8" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="1.5"/><text x="445" y="20" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">الكاميرا</text><text x="75" y="20" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">≈30 إطاراً في الثانية</text><text x="490" y="20" font-size="10" fill="#2f8fc1" text-anchor="middle">متصفح</text><line x1="260" y1="30" x2="260" y2="37" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="39" width="400" height="30" rx="8" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="1.5"/><text x="445" y="59" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">MediaPipe</text><text x="75" y="59" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">21 نقطة لكل يد + مربع الوجه</text><text x="490" y="59" font-size="10" fill="#2f8fc1" text-anchor="middle">متصفح</text><line x1="260" y1="69" x2="260" y2="76" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="78" width="400" height="30" rx="8" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="1.5"/><text x="445" y="98" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">تقطيع الحركة</text><text x="75" y="98" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">متى تبدأ الإشارة ومتى تنتهي</text><text x="490" y="98" font-size="10" fill="#2f8fc1" text-anchor="middle">متصفح</text><line x1="260" y1="108" x2="260" y2="115" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="117" width="400" height="30" rx="8" fill="#e3f4ea" stroke="#2e9d5b" stroke-width="1.5"/><text x="445" y="137" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">863 رقماً</text><text x="75" y="137" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">شكل اليد، الحركة، الموضع من الوجه</text><text x="490" y="137" font-size="10" fill="#2e9d5b" text-anchor="middle">خادم</text><line x1="260" y1="147" x2="260" y2="154" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="156" width="400" height="30" rx="8" fill="#e3f4ea" stroke="#2e9d5b" stroke-width="1.5"/><text x="445" y="176" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">Random Forest</text><text x="75" y="176" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">احتمال لكل كلمة (400 شجرة)</text><text x="490" y="176" font-size="10" fill="#2e9d5b" text-anchor="middle">خادم</text><line x1="260" y1="186" x2="260" y2="193" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="195" width="400" height="30" rx="8" fill="#e3f4ea" stroke="#2e9d5b" stroke-width="1.5"/><text x="445" y="215" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">قاعدة القبول</text><text x="75" y="215" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">ثقة ≥ 35% وليست «غير معروف»</text><text x="490" y="215" font-size="10" fill="#2e9d5b" text-anchor="middle">خادم</text><line x1="260" y1="225" x2="260" y2="232" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="234" width="400" height="30" rx="8" fill="#e3f4ea" stroke="#2e9d5b" stroke-width="1.5"/><text x="445" y="254" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">Viterbi</text><text x="75" y="254" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">تصحيح الكلمات بسياق الجملة</text><text x="490" y="254" font-size="10" fill="#2e9d5b" text-anchor="middle">خادم</text><line x1="260" y1="264" x2="260" y2="271" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="273" width="400" height="30" rx="8" fill="#e3f4ea" stroke="#2e9d5b" stroke-width="1.5"/><text x="445" y="293" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">الصياغة</text><text x="75" y="293" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">قواعد عربية (+ Claude اختيارياً)</text><text x="490" y="293" font-size="10" fill="#2e9d5b" text-anchor="middle">خادم</text><line x1="260" y1="303" x2="260" y2="310" stroke="#8aa3b3" stroke-width="2" marker-end="url(#ar)"/><rect x="60" y="312" width="400" height="30" rx="8" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="1.5"/><text x="445" y="332" font-size="13.5" font-weight="700" fill="#0b4f6c" text-anchor="start">المحادثة</text><text x="75" y="332" font-size="11" fill="#3d4a57" text-anchor="end" direction="rtl">جملة مكتوبة ومنطوقة للطبيب</text><text x="490" y="332" font-size="10" fill="#2f8fc1" text-anchor="middle">متصفح</text></svg>
+<figcaption>شكل 1: مسار الإشارة من الكاميرا إلى المحادثة. الأزرق يجري في متصفح المريض، والأخضر في الخادم.</figcaption>
+</figure>
+
+<h3>أين يعمل كل جزء؟</h3>
+<table>
+<tr><th>الملف</th><th>يعمل في</th><th>دوره</th></tr>
+<tr><td><code>templates/index.html</code></td><td>المتصفح</td><td>الكاميرا، MediaPipe، تقطيع الحركة، المحادثة، وضع التدريب</td></tr>
+<tr><td><code>app.py</code></td><td>الخادم</td><td>يستقبل الإشارات ويرد بالكلمة والجملة (Flask)</td></tr>
+<tr><td><code>sign_core.py</code></td><td>الخادم + التدريب</td><td>تحويل الإشارة إلى أرقام، تكثير البيانات، قاعدة القبول</td></tr>
+<tr><td><code>sentence.py</code> + <code>lexicon.json</code></td><td>الخادم</td><td>تصحيح الكلمات بالسياق وصياغة الجملة</td></tr>
+<tr><td><code>step1_extract.py</code></td><td>مرة واحدة</td><td>استخراج نقاط اليدين والوجه من الفيديوهات</td></tr>
+<tr><td><code>step2_train.py</code></td><td>مرة واحدة</td><td>التدريب والتقييم وحفظ النموذج</td></tr>
+</table>
+
+<div class="box why"><b class="t">الفكرة الأساسية في التصميم</b>
+لا نعطي النموذج الصورة نفسها، بل <b>هندسة اليد</b>: مواضع المفاصل وزواياها وحركتها. السبب أن لدينا 60 فيديو فقط، والصورة تحمل معلومات كثيرة لا علاقة لها بالإشارة (لون البشرة، الملابس، الخلفية، الإضاءة). عندما نختصر الإطار إلى 21 نقطة، يتعلم النموذج من شيء صغير ومرتبط مباشرة بالمعنى، فيكفيه عدد قليل من الأمثلة.</div>
+
+<div class="box note"><b class="t">الخصوصية</b>
+الصورة لا تغادر جهاز المريض أبداً. المتصفح يستخرج النقاط ويرسل <b>أرقاماً فقط</b> للخادم. وحتى عند استخدام Claude تُرسل الكلمات فقط.</div>
+</section>
+
+<!-- ═══════════════════════ 2 ═══════════════════════ -->
+<section>
+<h2><span class="n">2</span>البيانات: الفيديوهات</h2>
+<p>كل كلمة لها مجلد داخل <code>dataset/</code>، واسم المجلد هو الكلمة. لا يوجد أي ملف تعريف آخر: إضافة مجلد جديد تعني إضافة كلمة جديدة.</p>
+
+<table>
+<tr><th>الكلمة</th><th class="num">ملفات في المجلد</th><th class="num">استُخدمت</th><th>ملاحظة</th></tr>
+<tr><td>حمل</td><td class="num">23</td><td class="num">23</td><td></td></tr>
+<tr><td>الم</td><td class="num">16</td><td class="num">16</td><td></td></tr>
+<tr><td>رحمة</td><td class="num">6</td><td class="num">5</td><td>فيديو مكرر مع «الله» استُبعد</td></tr>
+<tr><td>بركاته</td><td class="num">5</td><td class="num">5</td><td></td></tr>
+<tr><td>عليكم</td><td class="num">5</td><td class="num">5</td><td></td></tr>
+<tr><td>السلام</td><td class="num">4</td><td class="num">4</td><td></td></tr>
+<tr><td>الله</td><td class="num">3</td><td class="num">2</td><td>فيديو مكرر مع «رحمة» استُبعد</td></tr>
+<tr class="hl"><td>المجموع</td><td class="num">62</td><td class="num">60</td><td></td></tr>
+</table>
+
+<h3>2.1 كشف الفيديو المكرر (MD5)</h3>
+<p>لكل ملف نحسب بصمة <b>MD5</b>: دالة تحوّل كل بايتات الملف إلى رقم من 128 بت. أي اختلاف ولو في بايت واحد يغيّر البصمة كلياً، لذلك تطابق البصمتين يعني أن الملفين متطابقان تماماً.</p>
+<div class="eq">h = MD5(bytes of file) &nbsp;&nbsp;→&nbsp;&nbsp; h(A) = h(B) ⇔ A ≡ B &nbsp;(<bdi dir="rtl">عملياً</bdi>)</div>
+<p>وُجد ملف واحد في مجلدي «الله» و«رحمة» بنفس البصمة. لا يمكن أن يكون الفيديو نفسه إشارتين مختلفتين، فهو خطأ في التصنيف، والبرنامج يستبعده من الكلمتين ويطبع تحذيراً حتى تحذفه يدوياً من المجلد الخطأ.</p>
+
+<h3>2.2 إصلاح الفيديوهات المقلوبة</h3>
+<p>الجوال يخزّن الفيديو الطولي كصورة عرضية ومعه رقم في البيانات الوصفية يقول «دوّرني 90° أو 270° عند العرض». مكتبة OpenCV في الإصدار 4.6 تطبّق هذا الرقم بشكل خاطئ مع فيديوهات واتساب، فكانت الفيديوهات تُقرأ <b>مقلوبة رأساً على عقب</b>. اليد المقلوبة تجعل «الأعلى» «أسفل»، فيتعلّم النموذج حركات معكوسة.</p>
+<p>الحل في <code>step1_extract.py</code>: نوقف التدوير التلقائي، ونقرأ الزاوية من البيانات الوصفية، ونطبّق الدوران بأنفسنا:</p>
+<pre>rot = cap.get(cv2.CAP_PROP_ORIENTATION_META)      # 0 <bdi dir="rtl">أو</bdi> 90 <bdi dir="rtl">أو</bdi> 180 <bdi dir="rtl">أو</bdi> 270
+cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0)          # <bdi dir="rtl">أوقف التدوير الخاطئ</bdi>
+frame = cv2.rotate(frame, ROTATE_FIX[rot])         # <bdi dir="rtl">طبّق الدوران الصحيح</bdi></pre>
+<p>رياضياً، دوران الصورة 90° مع عقارب الساعة ينقل البكسل <span class="m">(x, y)</span> في صورة ارتفاعها <span class="m">H</span> إلى <span class="m">(H − 1 − y, x)</span>. تحققنا من النتيجة بصورة مجمّعة لكل الفيديوهات: كلها أصبحت معتدلة.</p>
+
+<h3>2.3 ماذا يُحفظ؟</h3>
+<p>بعد الاستخراج يُحفظ لكل فيديو في <code>models/sequences.pkl</code>:</p>
+<pre>{ "label": "<bdi dir="rtl">الم</bdi>", "width": 720, "height": 1280, "fps": 30,
+  "frames": [ [ {"pts": [[x,y,z] × 21], "label": "Right"} , ... ],   ← <bdi dir="rtl">لكل إطار</bdi>: <bdi dir="rtl">الأيدي الظاهرة</bdi>
+              ... ],
+  "faces":  [ [cx, cy, w] <bdi dir="rtl">أو</bdi> None , ... ] }                          ← <bdi dir="rtl">لكل إطار</bdi>: <bdi dir="rtl">الوجه</bdi></pre>
+<p>هذا الملف (3.7 ميجابايت) يحل محل الفيديوهات أثناء التدريب، فلا نعيد تشغيل MediaPipe في كل مرة.</p>
+</section>
+
+<!-- ═══════════════════════ 3 ═══════════════════════ -->
+<section>
+<h2><span class="n">3</span>استخراج النقاط بـ MediaPipe</h2>
+<p><b>MediaPipe</b> مكتبة من Google فيها نماذج شبكات عصبية مدرّبة مسبقاً على ملايين الصور. نحن لا ندرّبها؛ نستخدمها «عيناً» تحوّل الصورة إلى نقاط. نستخدم نموذجين:</p>
+
+<h3>3.1 نموذج اليد (MediaPipe Hands)</h3>
+<p>يعمل على مرحلتين:</p>
+<ol>
+<li><b>كاشف الكف:</b> شبكة عصبية تبحث في الصورة كلها عن كفوف وترسم حول كل كف مربعاً. الكف أسهل اكتشافاً من اليد كاملة لأنه جسم شبه صلب.</li>
+<li><b>نموذج النقاط:</b> شبكة ثانية تأخذ المربع فقط وتقدّر مباشرة <b>21 نقطة ثلاثية الأبعاد</b>. في الفيديو تُتبَّع اليد من الإطار السابق، ولا يُعاد تشغيل الكاشف إلا إذا ضاعت اليد، وهذا ما يجعله سريعاً في المتصفح.</li>
+</ol>
+
+<div class="grid2">
+<figure style="flex:0 0 46%">
+<svg viewBox="0 0 200 240" width="230" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Tahoma, sans-serif"><line x1="100" y1="222" x2="70" y2="203" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="70" y1="203" x2="47" y2="178" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="47" y1="178" x2="33" y2="153" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="33" y1="153" x2="22" y2="130" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="222" x2="74" y2="140" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="74" y1="140" x2="69" y2="105" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="69" y1="105" x2="66" y2="82" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="66" y1="82" x2="64" y2="58" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="74" y1="140" x2="100" y2="135" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="135" x2="100" y2="95" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="95" x2="100" y2="70" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="70" x2="100" y2="44" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="135" x2="124" y2="140" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="124" y1="140" x2="128" y2="103" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="128" y1="103" x2="131" y2="80" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="131" y1="80" x2="133" y2="59" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="124" y1="140" x2="145" y2="152" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="222" x2="145" y2="152" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="145" y1="152" x2="155" y2="124" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="155" y1="124" x2="161" y2="105" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="161" y1="105" x2="166" y2="87" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="222" r="5.2" fill="#0b4f6c"/><text x="97" y="240" font-size="8.5" fill="#1d2733">0</text><circle cx="70" cy="203" r="5.2" fill="#2f8fc1"/><text x="55" y="207" font-size="8.5" fill="#1d2733">1</text><circle cx="47" cy="178" r="5.2" fill="#e8a33d"/><text x="32" y="182" font-size="8.5" fill="#1d2733">2</text><circle cx="33" cy="153" r="5.2" fill="#0b4f6c"/><text x="18" y="157" font-size="8.5" fill="#1d2733">3</text><circle cx="22" cy="130" r="5.2" fill="#d6455d"/><text x="7" y="134" font-size="8.5" fill="#1d2733">4</text><circle cx="74" cy="140" r="5.2" fill="#2f8fc1"/><text x="59" y="144" font-size="8.5" fill="#1d2733">5</text><circle cx="69" cy="105" r="5.2" fill="#e8a33d"/><text x="54" y="109" font-size="8.5" fill="#1d2733">6</text><circle cx="66" cy="82" r="5.2" fill="#0b4f6c"/><text x="51" y="86" font-size="8.5" fill="#1d2733">7</text><circle cx="64" cy="58" r="5.2" fill="#d6455d"/><text x="49" y="62" font-size="8.5" fill="#1d2733">8</text><circle cx="100" cy="135" r="5.2" fill="#2f8fc1"/><text x="85" y="139" font-size="8.5" fill="#1d2733">9</text><circle cx="100" cy="95" r="5.2" fill="#e8a33d"/><text x="85" y="99" font-size="8.5" fill="#1d2733">10</text><circle cx="100" cy="70" r="5.2" fill="#0b4f6c"/><text x="85" y="74" font-size="8.5" fill="#1d2733">11</text><circle cx="100" cy="44" r="5.2" fill="#d6455d"/><text x="85" y="48" font-size="8.5" fill="#1d2733">12</text><circle cx="124" cy="140" r="5.2" fill="#2f8fc1"/><text x="132" y="144" font-size="8.5" fill="#1d2733">13</text><circle cx="128" cy="103" r="5.2" fill="#e8a33d"/><text x="136" y="107" font-size="8.5" fill="#1d2733">14</text><circle cx="131" cy="80" r="5.2" fill="#0b4f6c"/><text x="139" y="84" font-size="8.5" fill="#1d2733">15</text><circle cx="133" cy="59" r="5.2" fill="#d6455d"/><text x="141" y="63" font-size="8.5" fill="#1d2733">16</text><circle cx="145" cy="152" r="5.2" fill="#2f8fc1"/><text x="153" y="156" font-size="8.5" fill="#1d2733">17</text><circle cx="155" cy="124" r="5.2" fill="#e8a33d"/><text x="163" y="128" font-size="8.5" fill="#1d2733">18</text><circle cx="161" cy="105" r="5.2" fill="#0b4f6c"/><text x="169" y="109" font-size="8.5" fill="#1d2733">19</text><circle cx="166" cy="87" r="5.2" fill="#d6455d"/><text x="174" y="91" font-size="8.5" fill="#1d2733">20</text></svg>
+<figcaption>شكل 2: النقاط الـ21 لليد. الأحمر أطراف الأصابع، والبرتقالي المفاصل الوسطى، والأزرق قواعد الأصابع.</figcaption>
+</figure>
+<div>
+<table>
+<tr><th class="num">الرقم</th><th>النقطة</th></tr>
+<tr><td class="num">0</td><td>المعصم (الرسغ)</td></tr>
+<tr><td class="num">1–4</td><td>الإبهام (4 = طرفه)</td></tr>
+<tr><td class="num">5–8</td><td>السبابة (8 = طرفها)</td></tr>
+<tr><td class="num">9–12</td><td>الوسطى (12 = طرفها)</td></tr>
+<tr><td class="num">13–16</td><td>البنصر (16 = طرفه)</td></tr>
+<tr><td class="num">17–20</td><td>الخنصر (20 = طرفه)</td></tr>
+</table>
+<p class="small">القواعد (MCP) = 1، 5، 9، 13، 17<br>المفاصل الوسطى (PIP) = 2، 6، 10، 14، 18<br>الأطراف (TIP) = 4، 8، 12، 16، 20</p>
+</div>
+</div>
+
+<p>كل نقطة لها ثلاث قيم:</p>
+<ul>
+<li><span class="m">x, y ∈ [0, 1]</span>: الموضع في الصورة كنسبة من العرض والارتفاع (0 = الحافة اليسرى/العليا، 1 = اليمنى/السفلى).</li>
+<li><span class="m">z</span>: العمق نسبةً للمعصم، بنفس مقياس <span class="m">x</span> تقريباً. القيمة الأصغر تعني أقرب للكاميرا.</li>
+</ul>
+<p>ومع كل يد تسمية <b>Right / Left</b> (أي يد هي).</p>
+
+<h3>3.2 نموذج الوجه (Face Detection)</h3>
+<p>نموذج <b>BlazeFace</b> يرسم مربعاً حول الوجه. نحفظ منه ثلاثة أرقام: مركز الوجه <span class="m">(c<sub>x</sub>, c<sub>y</sub>)</span> وعرضه <span class="m">w<sub>f</sub></span>. نحتاجه لأن <b>مكان الإشارة بالنسبة للوجه</b> جزء من معناها في لغة الإشارة: نفس شكل اليد عند الجبهة يختلف عنه عند الصدر. في المتصفح يُشغَّل كل 4 إطارات فقط لأن الوجه يتحرك ببطء.</p>
+
+<h3>3.3 التحويل إلى بكسلات حقيقية</h3>
+<p>أول ما نفعله بالنقاط تحويلها من نِسب إلى بكسلات:</p>
+<div class="eq">X = x · W &nbsp;&nbsp;&nbsp; Y = y · H &nbsp;&nbsp;&nbsp; Z = z · W</div>
+<div class="box why"><b class="t">لماذا؟</b>
+في فيديو جوال طولي <span class="m">720×1280</span>، خطوة 0.1 في <span class="m">x</span> تساوي 72 بكسلاً، بينما 0.1 في <span class="m">y</span> تساوي 128 بكسلاً. لو حسبنا الزوايا والمسافات على النِسب مباشرة لتشوّهت اليد: الأصابع تبدو أطول أو أقصر حسب شكل الشاشة. بعد التحويل تصبح الهندسة صحيحة في أي كاميرا، طولية أو عرضية.</div>
+</section>
+
+<!-- ═══════════════════════ 4 ═══════════════════════ -->
+<section>
+<h2><span class="n">4</span>تقطيع الحركة إلى إشارات</h2>
+<p>الكاميرا ترسل تياراً مستمراً من الإطارات (حوالي 30 في الثانية)، والنموذج يحتاج <b>إشارة واحدة كاملة</b>: أين تبدأ وأين تنتهي؟ هذا يحدث في المتصفح بآلة حالات (State Machine) لها ثلاث حالات:</p>
+
+<figure>
+<svg viewBox="0 0 620 200" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Tahoma, sans-serif"><defs><marker id="sa" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b4f6c"/></marker></defs><ellipse cx="90" cy="95" rx="62" ry="30" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="2"/><text x="90" y="93" font-size="14" font-weight="700" text-anchor="middle" fill="#0b4f6c">انتظار</text><text x="90" y="109" font-size="10" text-anchor="middle" fill="#5a6672">idle</text><ellipse cx="310" cy="95" rx="62" ry="30" fill="#fdecee" stroke="#d6455d" stroke-width="2"/><text x="310" y="93" font-size="14" font-weight="700" text-anchor="middle" fill="#0b4f6c">تسجيل</text><text x="310" y="109" font-size="10" text-anchor="middle" fill="#5a6672">rec</text><ellipse cx="530" cy="95" rx="62" ry="30" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="2"/><text x="530" y="93" font-size="14" font-weight="700" text-anchor="middle" fill="#0b4f6c">توقف</text><text x="530" y="109" font-size="10" text-anchor="middle" fill="#5a6672">hold</text><path d="M 120 65 Q 200.0 0 280 65" fill="none" stroke="#0b4f6c" stroke-width="1.8" marker-end="url(#sa)"/><text x="200.0" y="23" font-size="10.5" text-anchor="middle" fill="#1d2733" direction="rtl">يد ظاهرة 3 إطارات</text><path d="M 280 125 Q 200.0 190 120 125" fill="none" stroke="#0b4f6c" stroke-width="1.8" marker-end="url(#sa)"/><text x="200.0" y="179" font-size="10.5" text-anchor="middle" fill="#1d2733" direction="rtl">اختفت اليد 250ms ← أرسل الإشارة</text><path d="M 340 65 Q 420.0 0 500 65" fill="none" stroke="#0b4f6c" stroke-width="1.8" marker-end="url(#sa)"/><text x="420.0" y="23" font-size="10.5" text-anchor="middle" fill="#1d2733" direction="rtl">توقف 700ms ← أرسل الإشارة</text><path d="M 500 125 Q 420.0 190 340 125" fill="none" stroke="#0b4f6c" stroke-width="1.8" marker-end="url(#sa)"/><text x="420.0" y="179" font-size="10.5" text-anchor="middle" fill="#1d2733" direction="rtl">حركة جديدة (e > 0.04)</text><path d="M 530 125 Q 530 195 90 195 Q 60 195 70 127" fill="none" stroke="#8aa3b3" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#sa)"/><text x="310" y="190" font-size="10" text-anchor="middle" fill="#5a6672">إنزال اليد</text></svg>
+<figcaption>شكل 3: آلة الحالات في المتصفح. الإطار الأحمر حول الفيديو يظهر في حالة «تسجيل».</figcaption>
+</figure>
+
+<h3>4.1 قياس كمية الحركة</h3>
+<p>لكي نعرف أن اليد «توقفت» نحتاج رقماً يقيس الحركة في كل إطار. نأخذ ثلاث نقاط: المعصم (0) وطرف السبابة (8) وطرف الوسطى (12)، ونحسب كم تحركت منذ الإطار السابق:</p>
+<div class="eq">
+d<sub>t</sub> = ⅓ · Σ<sub>i ∈ {0, 8, 12}</sub> ‖ p<sub>i</sub>(t) − p<sub>i</sub>(t−1) ‖<span class="lbl"><bdi dir="rtl">متوسط الإزاحة</bdi> (<bdi dir="rtl">بكسل</bdi>)</span><br>
+s<sub>t</sub> = ‖ p<sub>9</sub>(t) − p<sub>0</sub>(t) ‖<span class="lbl"><bdi dir="rtl">حجم الكف</bdi> (<bdi dir="rtl">بكسل</bdi>)</span><br>
+m<sub>t</sub> = max<sub>h</sub> ( d<sub>t</sub> / s<sub>t</sub> ) · ( 33.3 / Δt )<span class="lbl"><bdi dir="rtl">الحركة المعيارية</bdi></span>
+</div>
+<ul>
+<li><b>القسمة على حجم الكف</b> تجعل القياس لا يتأثر بالمسافة عن الكاميرا: شخص قريب يده كبيرة على الشاشة فيتحرك بكسلات أكثر لنفس الحركة.</li>
+<li><b>الضرب في <span class="m">33.3/Δt</span></b> (Δt بالملّي ثانية) يوحّد القياس على 30 إطاراً في الثانية، فالجهاز البطيء (15 إطاراً) لا يبدو أنه يتحرك ضعف الحركة.</li>
+<li><span class="m">h</span> كل يد ظاهرة في الإطار، ونأخذ اليد الأكثر حركة.</li>
+<li><span class="m">‖v‖ = √(v<sub>x</sub>² + v<sub>y</sub>²)</span> هو طول المتجه (المسافة الإقليدية).</li>
+</ul>
+
+<h3>4.2 التنعيم: المتوسط المتحرك الأسّي (EMA)</h3>
+<p>MediaPipe يهتز قليلاً من إطار لآخر حتى واليد ثابتة. لذلك لا نقرر على <span class="m">m<sub>t</sub></span> مباشرة بل على قيمة منعّمة:</p>
+<div class="eq">e<sub>t</sub> = 0.6 · e<sub>t−1</sub> + 0.4 · m<sub>t</sub></div>
+<p>كل قيمة جديدة تأخذ 40% من وزنها من الإطار الحالي و60% من التاريخ. اهتزاز إطار واحد لا يكفي لتغيير القرار، بينما الحركة الحقيقية المستمرة ترفع <span class="m">e<sub>t</sub></span> خلال 3–4 إطارات.</p>
+
+<h3>4.3 قواعد الانتقال</h3>
+<table>
+<tr><th>الشرط</th><th>القيمة</th><th>النتيجة</th></tr>
+<tr><td>ظهور يد في إطارات متتالية</td><td class="num">3 إطارات</td><td>بدء التسجيل</td></tr>
+<tr><td>اختفاء اليدين</td><td class="num">250 ms</td><td>نهاية الإشارة → إرسالها</td></tr>
+<tr><td>توقف: <span class="m">e<sub>t</sub> &lt; 0.02</span></td><td class="num">700 ms</td><td>نهاية الإشارة → إرسالها</td></tr>
+<tr><td>أقصر مدة قبل قبول التوقف</td><td class="num">500 ms</td><td>منع إنهاء الإشارة مبكراً</td></tr>
+<tr><td>أطول إشارة</td><td class="num">4000 ms</td><td>قطع إجباري</td></tr>
+<tr><td>حركة جديدة بعد التوقف: <span class="m">e<sub>t</sub> &gt; 0.04</span></td><td></td><td>بدء إشارة جديدة دون إنزال اليد</td></tr>
+<tr><td>شرط صلاحية الإشارة</td><td>8 إطارات بيد على الأقل، ومدة 300 ms على الأقل</td><td>وإلا تُهمل</td></tr>
+<tr><td>لا يدين بعد آخر كلمة</td><td class="num">2200 ms</td><td>ترتيب الجملة وإرسالها للمحادثة</td></tr>
+</table>
+<p>القيمة <span class="m">0.02</span> تعني: «تحركت النقاط أقل من 2% من حجم الكف في الإطار الواحد»، وهي حركة لا تُرى بالعين تقريباً. ضعف القيمة (0.04) لبدء إشارة جديدة يمنع التذبذب بين «متوقف» و«يتحرك» عند الحد (تخلّف أو Hysteresis).</p>
+<p>عند نهاية الإشارة يرسل المتصفح للخادم كل إطاراتها (حتى 400 إطار) مع مواضع الوجه وأبعاد الصورة.</p>
+</section>
+
+<!-- ═══════════════════════ 5 ═══════════════════════ -->
+<section>
+<h2><span class="n">5</span>تحويل الإشارة إلى 863 رقماً</h2>
+<p>هذا قلب المشروع (<code>sign_core.py</code>). الإشارة تصل كعدد متغير من الإطارات، والنموذج يحتاج <b>متجهاً ثابت الطول</b>. نحوّلها في خمس مراحل. والملف نفسه يستخدمه التدريب والخادم، فالحساب متطابق حرفياً.</p>
+
+<h3>5.1 اختيار اليد المسيطرة وعكسها</h3>
+<p>في كل إشارة يد تؤدي المعنى الأساسي. نحسب لكل يد «نشاطاً»:</p>
+<div class="eq">A = N + 2 · Σ<sub>t</sub> ‖ w(t+1) − w(t) ‖ / s̃</div>
+<p>حيث <span class="m">N</span> عدد الإطارات التي ظهرت فيها اليد، و<span class="m">w(t)</span> موضع المعصم، و<span class="m">s̃</span> وسيط حجم الكف. اليد ذات النشاط الأكبر هي المسيطرة.</p>
+<p>إذا كانت المسيطرة هي اليسرى نعكس الإشارة كلها أفقياً:</p>
+<div class="eq">X′ = W − X &nbsp;&nbsp;&nbsp;&nbsp; Z′ = −Z &nbsp;&nbsp;&nbsp;&nbsp; (<bdi dir="rtl">ونعكس موضع الوجه أيضاً</bdi>)</div>
+<div class="box why"><b class="t">لماذا؟</b>
+بعد العكس تصبح كل الإشارات وكأنها بيد يمنى. هذا يحل مشكلتين معاً: الشخص الأعسر، والكاميرا الأمامية التي تعكس الصورة. بدون ذلك يحتاج النموذج أن يتعلم كل كلمة مرتين، وبياناتنا لا تكفي لذلك.</div>
+
+<h3>5.2 القص وسد الفجوات</h3>
+<p>نحذف الإطارات الفارغة من البداية والنهاية. وإذا ضاعت اليد لإطارات قليلة في الوسط (حركة سريعة أو ضبابية)، نملأ الفجوة بـ<b>الاستيفاء الخطي</b> بين آخر إطار معروف <span class="m">t<sub>a</sub></span> وأول إطار معروف بعده <span class="m">t<sub>b</sub></span>:</p>
+<div class="eq">p(t) = p(t<sub>a</sub>) + ( (t − t<sub>a</sub>) / (t<sub>b</sub> − t<sub>a</sub>) ) · ( p(t<sub>b</sub>) − p(t<sub>a</sub>) )</div>
+<p>أي نرسم خطاً مستقيماً بين الموضعين ونأخذ النقاط عليه. الوجه يُملأ بنفس الطريقة.</p>
+
+<h3>5.3 وحدة القياس: حجم الكف</h3>
+<p>كل المسافات تُقسم على حجم كف الشخص نفسه، وهو المسافة من المعصم (0) إلى قاعدة الوسطى (9)، ونأخذ <b>الوسيط</b> على كل الإطارات لأنه لا يتأثر بإطار خاطئ:</p>
+<div class="eq">s = median<sub>t</sub> ‖ p<sub>9</sub>(t) − p<sub>0</sub>(t) ‖ &nbsp;&nbsp;&nbsp;&nbsp; ō = mean<sub>t</sub> p<sub>0</sub>(t)</div>
+<p>بهذا يصبح القياس بـ«عدد الكفوف» بدل البكسل: طفل قريب من الكاميرا ورجل بعيد عنها يعطيان نفس الأرقام لنفس الإشارة. و<span class="m">ō</span> هو مركز حركة المعصم، نقيس الحركة بالنسبة له.</p>
+
+<div>
+<h3>5.4 شكل اليد: 27 رقماً لكل يد في كل إطار</h3>
+<figure>
+<svg viewBox="0 0 200 240" width="300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Tahoma, sans-serif"><line x1="100" y1="222" x2="70" y2="203" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="70" y1="203" x2="47" y2="178" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="47" y1="178" x2="33" y2="153" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="33" y1="153" x2="22" y2="130" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="222" x2="74" y2="140" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="74" y1="140" x2="69" y2="105" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="69" y1="105" x2="66" y2="82" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="66" y1="82" x2="64" y2="58" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="74" y1="140" x2="100" y2="135" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="135" x2="100" y2="95" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="95" x2="100" y2="70" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="70" x2="100" y2="44" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="135" x2="124" y2="140" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="124" y1="140" x2="128" y2="103" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="128" y1="103" x2="131" y2="80" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="131" y1="80" x2="133" y2="59" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="124" y1="140" x2="145" y2="152" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="100" y1="222" x2="145" y2="152" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="145" y1="152" x2="155" y2="124" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="155" y1="124" x2="161" y2="105" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><line x1="161" y1="105" x2="166" y2="87" stroke="#8aa3b3" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="222" r="5.2" fill="#0b4f6c"/><circle cx="70" cy="203" r="5.2" fill="#2f8fc1"/><circle cx="47" cy="178" r="5.2" fill="#e8a33d"/><circle cx="33" cy="153" r="5.2" fill="#0b4f6c"/><circle cx="22" cy="130" r="5.2" fill="#d6455d"/><circle cx="74" cy="140" r="5.2" fill="#2f8fc1"/><circle cx="69" cy="105" r="5.2" fill="#e8a33d"/><circle cx="66" cy="82" r="5.2" fill="#0b4f6c"/><circle cx="64" cy="58" r="5.2" fill="#d6455d"/><circle cx="100" cy="135" r="5.2" fill="#2f8fc1"/><circle cx="100" cy="95" r="5.2" fill="#e8a33d"/><circle cx="100" cy="70" r="5.2" fill="#0b4f6c"/><circle cx="100" cy="44" r="5.2" fill="#d6455d"/><circle cx="124" cy="140" r="5.2" fill="#2f8fc1"/><circle cx="128" cy="103" r="5.2" fill="#e8a33d"/><circle cx="131" cy="80" r="5.2" fill="#0b4f6c"/><circle cx="133" cy="59" r="5.2" fill="#d6455d"/><circle cx="145" cy="152" r="5.2" fill="#2f8fc1"/><circle cx="155" cy="124" r="5.2" fill="#e8a33d"/><circle cx="161" cy="105" r="5.2" fill="#0b4f6c"/><circle cx="166" cy="87" r="5.2" fill="#d6455d"/><defs><marker id="m1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#0b4f6c"/></marker></defs><line x1="100" y1="222" x2="100" y2="140" stroke="#0b4f6c" stroke-width="3" marker-end="url(#m1)"/><text x="104" y="182" font-size="11" font-weight="700" fill="#0b4f6c">v₁</text><defs><marker id="m2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#7b3fa0"/></marker></defs><line x1="74" y1="140" x2="141" y2="152" stroke="#7b3fa0" stroke-width="3" marker-end="url(#m2)"/><text x="104" y="160" font-size="11" font-weight="700" fill="#7b3fa0">v₂</text><path d="M 72 117 A 12 12 0 0 1 67 93" fill="none" stroke="#d6455d" stroke-width="2"/><text x="48" y="110" font-size="12" font-weight="700" fill="#d6455d">θ</text><circle cx="168" cy="200" r="10" fill="none" stroke="#7b3fa0" stroke-width="2"/><circle cx="168" cy="200" r="2.5" fill="#7b3fa0"/><text x="148" y="228" font-size="10" fill="#7b3fa0">n = v₁ × v₂</text><text x="150" y="190" font-size="8" fill="#5a6672">(نحو الكاميرا)</text></svg>
+<figcaption>شكل 4: الميزات الهندسية لشكل اليد: زاوية الانثناء θ عند المفصل الأوسط، ومتجه الكف v₁، والمتجه العرضي v₂، والعمودي n.</figcaption>
+</figure>
+
+<p><b>أ) انثناء كل إصبع (5 أرقام):</b> الزاوية عند المفصل الأوسط (PIP) بين القاعدة (MCP) والطرف (TIP):</p>
+<div class="eq">θ = arccos( ( (a − b) · (c − b) ) / ( ‖a − b‖ · ‖c − b‖ ) ) / π &nbsp;&nbsp;&nbsp;&nbsp; a = MCP, b = PIP, c = TIP</div>
+<p>الضرب النقطي <span class="m">u·v = u<sub>x</sub>v<sub>x</sub> + u<sub>y</sub>v<sub>y</sub> + u<sub>z</sub>v<sub>z</sub></span> مقسوماً على طولي المتجهين يعطي جيب تمام الزاوية بينهما، و<span class="m">arccos</span> يعيد الزاوية. القسمة على <span class="m">π</span> تجعلها بين 0 و1: <b>1 = إصبع مستقيم</b> (180°)، والقيمة الأصغر تعني إصبعاً مثنياً. الزاوية لا تتأثر بحجم اليد ولا بموضعها ولا بدورانها.</p>
+
+<p><b>ب) أطراف الأصابع بالنسبة للمعصم (15 رقماً):</b></p>
+<div class="eq">( p<sub>tip</sub> − p<sub>0</sub> ) / s &nbsp;&nbsp;&nbsp; tip ∈ {4, 8, 12, 16, 20} &nbsp;→&nbsp; 5 × 3 = 15</div>
+<p>تصف «أين» كل إصبع: مفرود للأعلى، أو مضموم، أو يشير جانباً.</p>
+
+<p><b>ج) اتجاه الكف (6 أرقام):</b></p>
+<div class="eq">
+v<sub>1</sub> = p<sub>9</sub> − p<sub>0</sub> &nbsp;&nbsp;&nbsp;&nbsp; v<sub>2</sub> = p<sub>17</sub> − p<sub>5</sub><br>
+n = v<sub>1</sub> × v<sub>2</sub> = ( v<sub>1y</sub>v<sub>2z</sub> − v<sub>1z</sub>v<sub>2y</sub> , &nbsp;v<sub>1z</sub>v<sub>2x</sub> − v<sub>1x</sub>v<sub>2z</sub> , &nbsp;v<sub>1x</sub>v<sub>2y</sub> − v<sub>1y</sub>v<sub>2x</sub> )<br>
+features: &nbsp; v<sub>1</sub> / ‖v<sub>1</sub>‖ &nbsp;(3) &nbsp;+&nbsp; n / ‖n‖ &nbsp;(3)
+</div>
+<p><span class="m">v<sub>1</sub></span> من المعصم إلى قاعدة الوسطى، و<span class="m">v<sub>2</sub></span> عرض الكف من قاعدة السبابة إلى قاعدة الخنصر. المتجه <span class="m">v<sub>1</sub></span> يقول أين تشير اليد (أعلى، جانب...). <b>الضرب الاتجاهي</b> <span class="m">n</span> يعطي متجهاً عمودياً على سطح الكف، أي: هل باطن الكف نحو الكاميرا أم نحو الجسم أم للأعلى؟ وهذا يفرّق بين إشارات لها نفس شكل الأصابع واتجاه كف مختلف.</p>
+
+<p><b>د) المسافة بين الإبهام والسبابة (رقم واحد):</b> <span class="m">‖p<sub>4</sub> − p<sub>8</sub>‖ / s</span>، وتميّز الأشكال التي يلتقي فيها الإصبعان (مثل شكل الحلقة).</p>
+
+<div class="eq">5 + 15 + 3 + 3 + 1 = 27 <bdi dir="rtl">رقماً</bdi></div>
+</div>
+
+<div>
+<h3>5.5 متجه الإطار الواحد: 68 رقماً</h3>
+<table>
+<tr><th>الجزء</th><th class="num">العدد</th><th>الحساب</th></tr>
+<tr><td>شكل اليد المسيطرة</td><td class="num">27</td><td>القسم 5.4</td></tr>
+<tr><td>موضع معصم المسيطرة (الحركة)</td><td class="num">3</td><td><span class="m">(p<sub>0</sub>(t) − ō) / s</span></td></tr>
+<tr><td>شكل اليد الثانية</td><td class="num">27</td><td>القسم 5.4 (أصفار إن غابت)</td></tr>
+<tr><td>موضع اليد الثانية نسبةً للأولى</td><td class="num">3</td><td><span class="m">(q<sub>0</sub> − p<sub>0</sub>) / s</span></td></tr>
+<tr><td>هل اليد الثانية موجودة؟</td><td class="num">1</td><td>1 أو 0</td></tr>
+<tr><td>المواضع بالنسبة للوجه</td><td class="num">7</td><td>انظر أدناه</td></tr>
+<tr class="hl"><td>المجموع</td><td class="num">68</td><td></td></tr>
+</table>
+<p><b>المواضع بالنسبة للوجه:</b> نقيس كل موضع بعرض الوجه <span class="m">w<sub>f</sub></span> ونقصّه إلى المجال <span class="m">[−6, 6]</span> حتى لا يفسد خطأ في الكشف الأرقام:</p>
+<div class="eq">
+r = clip( ( P − c ) / w<sub>f</sub> , −6, 6 ) &nbsp;&nbsp;&nbsp; c = <bdi dir="rtl">مركز الوجه</bdi>
+</div>
+<p>نحسبها لثلاث نقاط: معصم المسيطرة (2) وطرف سبابتها (2) ومعصم اليد الثانية (2)، ونضيف رقماً يقول هل الوجه ظاهر (1)، فالمجموع 7.</p>
+<p>مثال: <span class="m">r<sub>y</sub> = −0.5</span> تعني أن اليد فوق مركز الوجه بنصف عرضه (عند الجبهة)، و<span class="m">r<sub>y</sub> = +2</span> تعني تحته بعرضين (عند الصدر).</p>
+
+<h3>5.6 توحيد الزمن: 12 خطوة</h3>
+<p>إشارة تستغرق 20 إطاراً وأخرى 70. نعيد تشكيل كل عمود من الأعمدة الـ68 إلى <b>12 نقطة زمنية بالضبط</b> بالاستيفاء الخطي. نرسم الإشارة على محور زمني من 0 إلى 1:</p>
+<div class="eq">
+<bdi dir="rtl">المصدر</bdi>: τ<sub>i</sub> = i / (n − 1), &nbsp; i = 0…n−1 &nbsp;&nbsp;&nbsp;&nbsp; <bdi dir="rtl">الهدف</bdi>: u<sub>k</sub> = k / 11, &nbsp; k = 0…11<br>
+f̂(u<sub>k</sub>) = f(τ<sub>i</sub>) + ( (u<sub>k</sub> − τ<sub>i</sub>) / (τ<sub>i+1</sub> − τ<sub>i</sub>) ) · ( f(τ<sub>i+1</sub>) − f(τ<sub>i</sub>) ) &nbsp;&nbsp;&nbsp; τ<sub>i</sub> ≤ u<sub>k</sub> ≤ τ<sub>i+1</sub>
+</div>
+<p>هكذا تصبح الإشارة السريعة والبطيئة بنفس الطول، وتتقابل «بداية» الأولى مع «بداية» الثانية و«وسطها» مع «وسطها». النتيجة: <span class="m">68 × 12 = 816</span> رقماً. القيم المفقودة تُستبعد من الاستيفاء، وما يبقى مفقوداً يصبح صفراً.</p>
+
+<h3>5.7 ميزات عامة للإشارة كلها: 47 رقماً</h3>
+<table>
+<tr><th>الميزة</th><th class="num">العدد</th><th>الحساب والمعنى</th></tr>
+<tr><td>طول مسار المعصم</td><td class="num">1</td><td><span class="m">L = Σ<sub>t</sub> ‖w(t+1) − w(t)‖</span>: كم «سافرت» اليد</td></tr>
+<tr><td>امتداد الحركة</td><td class="num">2</td><td><span class="m">max − min</span> أفقياً وعمودياً: حجم الحركة</td></tr>
+<tr><td>عدد تغيّرات الاتجاه</td><td class="num">2</td><td>كم مرة تغيّرت إشارة <span class="m">Δx</span> و<span class="m">Δy</span> (بعد تجاهل الخطوات الأصغر من 0.02): يميّز الحركة الذهاب-إياب من الحركة الواحدة</td></tr>
+<tr><td>نسبة ظهور الوجه</td><td class="num">1</td><td>متوسط عمود «هل الوجه ظاهر»</td></tr>
+<tr><td>تغيّر شكل اليد</td><td class="num">27</td><td>الانحراف المعياري لكل ميزة شكل: <span class="m">σ = √( mean( (x − x̄)² ) )</span>. صفر = شكل ثابت، كبير = اليد تغيّر شكلها أثناء الإشارة</td></tr>
+<tr><td>متوسط الموضع من الوجه</td><td class="num">7</td><td>أين تكون اليد غالباً</td></tr>
+<tr><td>مدى الموضع من الوجه</td><td class="num">7</td><td>هل تتحرك اليد من الجبهة للصدر مثلاً</td></tr>
+<tr class="hl"><td>المجموع</td><td class="num">47</td><td></td></tr>
+</table>
+<div class="eq">816 (<bdi dir="rtl">زمنية</bdi>) + 47 (<bdi dir="rtl">عامة</bdi>) = <b>863</b> <bdi dir="rtl">رقماً لكل إشارة</bdi></div>
+</div>
+</section>
+
+<!-- ═══════════════════════ 6 ═══════════════════════ -->
+<section>
+<h2><span class="n">6</span>تكثير البيانات (Augmentation)</h2>
+<p>60 فيديو قليلة جداً. لو درّبنا عليها مباشرة <b>سيحفظ</b> النموذج الفيديوهات بدل أن يتعلم الإشارة (Overfitting). الحل: نصنع من كل فيديو نسخاً معدّلة تحاكي ما يحدث فعلاً مع شخص آخر أو كاميرا أخرى. التعديل يتم على <b>النقاط</b> قبل حساب الميزات، فيمر بنفس الطريق الذي تمر به الكاميرا الحقيقية.</p>
+
+<table>
+<tr><th>التعديل</th><th>القيمة العشوائية</th><th>يحاكي</th></tr>
+<tr><td>قص زمني</td><td>حتى 12% من البداية والنهاية</td><td>تقطيع غير دقيق للإشارة</td></tr>
+<tr><td>السرعة</td><td><span class="m">v ~ U(0.75, 1.3)</span></td><td>شخص أبطأ أو أسرع</td></tr>
+<tr><td>الدوران</td><td><span class="m">φ ~ U(−12°, 12°)</span></td><td>كاميرا مائلة أو وقفة مختلفة</td></tr>
+<tr><td>الحجم</td><td><span class="m">k ~ U(0.85, 1.15)</span></td><td>قرب وبعد عن الكاميرا</td></tr>
+<tr><td>الإزاحة</td><td><span class="m">Δ ~ U(−0.08, 0.08)</span></td><td>الشخص ليس في المنتصف</td></tr>
+<tr><td>ضجيج</td><td><span class="m">ε ~ N(0, σ²), σ ~ U(0.002, 0.006)</span></td><td>اهتزاز نقاط MediaPipe</td></tr>
+<tr><td>فقد اليد</td><td>احتمال <span class="m">~ U(0, 0.12)</span> لكل يد في كل إطار</td><td>إطارات لم تُكتشف فيها اليد</td></tr>
+<tr><td>عكس</td><td>50%</td><td>الشخص الأعسر</td></tr>
+</table>
+<p><span class="m">U(a, b)</span> توزيع منتظم (كل قيمة بين a وb لها نفس الاحتمال)، و<span class="m">N(0, σ²)</span> توزيع طبيعي (جرسي) متوسطه صفر.</p>
+
+<h3>6.1 الدوران والحجم والإزاحة رياضياً</h3>
+<p>ننقل النقطة إلى مركز الصورة، ونصحح نسبة الأبعاد <span class="m">a = W / H</span> حتى يكون الدوران في فضاء البكسل الحقيقي، ثم نطبّق مصفوفة الدوران:</p>
+<div class="eq">
+x̃ = (x − 0.5) · a &nbsp;&nbsp;&nbsp;&nbsp; ỹ = y − 0.5<br>
+⎡x′⎤ &nbsp; ⎡ cos φ &nbsp; −sin φ ⎤ ⎡x̃⎤<br>
+⎣y′⎦ = ⎣ sin φ &nbsp;&nbsp;&nbsp; cos φ ⎦ ⎣ỹ⎦<br>
+x″ = k · x′ / a + 0.5 + Δ<sub>x</sub> + ε &nbsp;&nbsp;&nbsp;&nbsp; y″ = k · y′ + 0.5 + Δ<sub>y</sub> + ε
+</div>
+<p>مصفوفة الدوران تدير كل النقاط حول المركز بنفس الزاوية دون أن تغيّر المسافات بينها، فشكل اليد يبقى سليماً. والوجه يتحرك بنفس التحويل حتى تبقى العلاقة بين اليد والوجه صحيحة.</p>
+
+<h3>6.2 كم نسخة لكل فيديو؟</h3>
+<p>الكلمات ذات الفيديوهات القليلة تأخذ نسخاً أكثر:</p>
+<div class="eq">k<sub>c</sub> = max( 10, ⌊ 160 / n<sub>c</sub> ⌋ ) &nbsp;&nbsp;&nbsp; n<sub>c</sub> = <bdi dir="rtl">عدد فيديوهات الكلمة</bdi></div>
+<table>
+<tr><th>الكلمة</th><th class="num">فيديوهات</th><th class="num">نسخ لكل فيديو</th><th class="num">أمثلة التدريب (مع الأصل)</th></tr>
+<tr><td>الله</td><td class="num">2</td><td class="num">80</td><td class="num">162</td></tr>
+<tr><td>السلام</td><td class="num">4</td><td class="num">40</td><td class="num">164</td></tr>
+<tr><td>بركاته / رحمة / عليكم</td><td class="num">5</td><td class="num">32</td><td class="num">165 لكل كلمة</td></tr>
+<tr><td>الم</td><td class="num">16</td><td class="num">10</td><td class="num">176</td></tr>
+<tr><td>حمل</td><td class="num">23</td><td class="num">10</td><td class="num">253</td></tr>
+<tr><td>غير معروف (مصنّعة)</td><td class="num">80</td><td class="num">0</td><td class="num">80</td></tr>
+<tr class="hl"><td>المجموع</td><td class="num"></td><td class="num"></td><td class="num">1330</td></tr>
+</table>
+<div class="box warn"><b class="t">تنبيه مهم</b>
+النسخ المعدّلة ليست بيانات جديدة حقيقية. 80 نسخة من فيديوهين لكلمة «الله» ما زالت فيديوهين فقط من حيث تنوّع الأشخاص. لهذا تبقى «الله» أضعف كلمة رغم كثرة نسخها.</div>
+</section>
+
+<!-- ═══════════════════════ 7 ═══════════════════════ -->
+<section>
+<h2><span class="n">7</span>فئة «غير معروف»</h2>
+<p>أي نموذج تصنيف يختار دائماً واحدة من الفئات التي يعرفها. لو حكّ المريض رأسه، سيقول النموذج «السلام» بثقة 60%! الحل: نعلّمه فئة ثامنة اسمها <b>«غير معروف»</b> فيها حركات ليست إشارات.</p>
+
+<h3>7.1 كيف نصنع حركة ليست إشارة؟</h3>
+<p>نأخذ شكل يد حقيقياً <span class="m">A</span> من إطار عشوائي في فيديو، وشكلاً آخر <span class="m">B</span> من فيديو آخر، ونجعل اليد تتحول تدريجياً من الأول للثاني وهي تتحرك في مسار عشوائي ناعم:</p>
+<div class="eq">
+B′ = B − B<sub>0</sub> + A<sub>0</sub> &nbsp;&nbsp;(<bdi dir="rtl">نفس موضع المعصم</bdi>)<br>
+p(t) = (1 − t) · A + t · B′ + c(t) &nbsp;&nbsp;&nbsp;&nbsp; t = 0 → 1<br>
+c(t) = Σ<sub>j ≤ t</sub> ḡ<sub>j</sub> &nbsp;&nbsp;&nbsp; ḡ<sub>j</sub> = mean( g<sub>j−k</sub> , … , g<sub>j</sub> ) &nbsp;&nbsp;&nbsp; g ~ N(0, α²)<br>
+α ∈ {0.004, 0.012, 0.025}, &nbsp; k ∈ [3, 8], &nbsp; n ∈ [15, 70)
+</div>
+<p><span class="m">n</span> طول الحركة بالإطارات. الخطوات العشوائية <span class="m">g</span> وحدها تعطي حركة مرتعشة. المتوسط المتحرك يجعلها ناعمة مثل حركة إنسان، والجمع التراكمي <span class="m">c(t)</span> يحوّل الخطوات إلى مسار. القيم الثلاث لـ<span class="m">α</span> تعطي: يداً شبه ثابتة، وحركة متوسطة، وحركة واسعة. وفي 35% من الحالات تظهر يد ثانية.</p>
+<p>هذه الحركات تحمل أشكال يد <b>حقيقية</b>، فلا يستطيع النموذج تمييزها بسهولة من شكل اليد وحده، بل يجب أن يتعلم أن <b>التسلسل</b> هو ما يصنع الإشارة.</p>
+
+<h3>7.2 الأرقام</h3>
+<ul>
+<li>80 حركة للتدريب، و60 حركة <b>مختلفة</b> للاختبار.</li>
+<li>وزن فئة «غير معروف» = نصف وزن الكلمة (<span class="m">0.5</span>). جربنا 0.25 فلم يقلّ رفض الإشارات الحقيقية، فالرفض يأتي من حد الثقة لا من هذه الفئة.</li>
+<li>يمكن إضافة حركات حقيقية ليست إشارات من الكاميرا في «وضع التدريب»، وهي أفضل من المصنّعة.</li>
+<li><b>النتيجة:</b> النموذج النهائي يرفض <b>83%</b> من الحركات العشوائية الجديدة.</li>
+</ul>
+</section>
+
+<!-- ═══════════════════════ 8 ═══════════════════════ -->
+<section>
+<h2><span class="n">8</span>النموذج: Random Forest</h2>
+<p>«الغابة العشوائية» مجموعة من <b>400 شجرة قرار</b>، كل شجرة تصوّت، والنتيجة متوسط الأصوات.</p>
+
+<h3>8.1 شجرة القرار</h3>
+<p>الشجرة سلسلة أسئلة بنعم/لا على الميزات، مثل: «هل انثناء السبابة &lt; 0.62؟» ثم «هل المعصم فوق مركز الوجه؟» ... حتى تصل لورقة فيها توزيع الكلمات. لاختيار أفضل سؤال في كل عقدة نستخدم <b>مقياس Gini للشوائب</b>:</p>
+<div class="eq">
+G(S) = 1 − Σ<sub>c</sub> p<sub>c</sub>² &nbsp;&nbsp;&nbsp;&nbsp; p<sub>c</sub> = Σ<sub>i∈S, y<sub>i</sub>=c</sub> w<sub>i</sub> &nbsp;/&nbsp; Σ<sub>i∈S</sub> w<sub>i</sub>
+</div>
+<p><span class="m">G = 0</span> يعني أن كل الأمثلة في المجموعة من كلمة واحدة (نقية تماماً). نجرب أسئلة كثيرة ونختار الذي يقسم المجموعة <span class="m">S</span> إلى يسار <span class="m">L</span> ويمين <span class="m">R</span> بأكبر انخفاض في الشوائب:</p>
+<div class="eq">ΔG = G(S) − ( W<sub>L</sub> / W<sub>S</sub> ) · G(L) − ( W<sub>R</sub> / W<sub>S</sub> ) · G(R) &nbsp;&nbsp;&nbsp; W = <bdi dir="rtl">مجموع أوزان الأمثلة</bdi></div>
+<p><b>مثال:</b> عقدة فيها 50% «حمل» و50% «الم»: <span class="m">G = 1 − (0.5² + 0.5²) = 0.5</span>. لو فصلها سؤال تماماً تصبح <span class="m">G = 0</span> في الطرفين، فالانخفاض <span class="m">ΔG = 0.5</span> وهو أفضل ما يمكن.</p>
+
+<h3>8.2 لماذا «عشوائية»؟</h3>
+<ol>
+<li><b>Bootstrap:</b> كل شجرة تتدرب على عيّنة مسحوبة مع الإرجاع من الأمثلة، فترى كل شجرة بيانات مختلفة قليلاً.</li>
+<li><b>ميزات عشوائية:</b> في كل عقدة تنظر الشجرة إلى <span class="m">√863 ≈ 29</span> ميزة عشوائية فقط من الـ863.</li>
+</ol>
+<p>فتصبح الأشجار مختلفة عن بعضها، وأخطاؤها غير مترابطة، فيلغي متوسطها جزءاً كبيراً من الأخطاء. الاحتمال النهائي:</p>
+<div class="eq">P(c | x) = ( 1 / 400 ) · Σ<sub>b=1</sub><sup>400</sup> P<sub>b</sub>(c | x)</div>
+<p>حيث <span class="m">P<sub>b</sub>(c | x)</span> نسبة الكلمة <span class="m">c</span> في الورقة التي وصل إليها المثال <span class="m">x</span> في الشجرة <span class="m">b</span>.</p>
+
+<h3>8.3 أوزان الأمثلة: عدالة بين الكلمات</h3>
+<p>«حمل» لها 23 فيديو و«الله» 2. بدون أوزان سيميل النموذج لقول «حمل» دائماً. نعطي كل مثال وزناً:</p>
+<div class="eq">w<sub>i</sub> = 1 / ( k<sub>i</sub> · n<sub>c(i)</sub> ) &nbsp;&nbsp;&nbsp; <bdi dir="rtl">ثم</bdi> &nbsp; w<sub>i</sub> ← w<sub>i</sub> / mean(w)</div>
+<p><span class="m">k<sub>i</sub></span> عدد نسخ الفيديو الذي جاء منه المثال، و<span class="m">n<sub>c</sub></span> عدد فيديوهات كلمته. النتيجة: <b>كل فيديو</b> مجموع أوزانه <span class="m">1/n<sub>c</sub></span>، و<b>كل كلمة</b> مجموع أوزانها 1. أي أن الكلمات متساوية، والفيديوهات داخل الكلمة متساوية. فئة «غير معروف» تُضرب في 0.5.</p>
+
+<h3>8.4 لماذا Random Forest وليس غيره؟</h3>
+<p>قارنّا ثلاثة نماذج بنفس التقييم الصادق (القسم 10):</p>
+<table>
+<tr><th>النموذج</th><th class="num">صحيحة</th><th class="num">خاطئة</th><th class="num">رُفضت</th><th class="num">متوسط الكلمات</th></tr>
+<tr class="hl"><td>Random Forest</td><td class="num">71.7%</td><td class="num">8.3%</td><td class="num">20.0%</td><td class="num">60.5%</td></tr>
+<tr><td>Extra Trees</td><td class="num">66.7%</td><td class="num">8.3%</td><td class="num">25.0%</td><td class="num">55.8%</td></tr>
+<tr><td>Logistic Regression</td><td class="num">60.0%</td><td class="num">25.0%</td><td class="num">15.0%</td><td class="num">51.5%</td></tr>
+</table>
+<ul>
+<li><b>Extra Trees:</b> مثل الغابة لكن نقطة القطع في كل سؤال عشوائية أيضاً. أسرع لكنها كانت أضعف هنا.</li>
+<li><b>Logistic Regression:</b> نموذج خطي: <span class="m">P(c|x) = e<sup>β<sub>c</sub>·x</sup> / Σ<sub>k</sub> e<sup>β<sub>k</sub>·x</sup></span>. يخطئ كثيراً (25%) لأن العلاقة بين الميزات والكلمة ليست خطية.</li>
+<li><b>الشبكات العصبية:</b> لم تُستخدم لأن 60 فيديو لا تكفيها؛ تحفظ الأمثلة بدل أن تتعلم.</li>
+</ul>
+<p>معيار الاختيار يعاقب الخطأ أكثر من الرفض، لأن الكلمة الخاطئة في سياق طبي أخطر من طلب إعادة الإشارة:</p>
+<div class="eq">score = bal − 0.5 · bal<sub>wrong</sub></div>
+<p class="small">حيث <span class="m">bal</span> متوسط نسبة الصحيح لكل كلمة، و<span class="m">bal<sub>wrong</sub></span> متوسط نسبة الخطأ لكل كلمة (القسم 10.3).</p>
+</section>
+
+<!-- ═══════════════════════ 9 ═══════════════════════ -->
+<section>
+<h2><span class="n">9</span>قاعدة القبول والرفض</h2>
+<p>النموذج يعطي احتمالاً لكل فئة من الثماني. القاعدة (دالة <code>decide</code> في <code>sign_core.py</code>، يستخدمها الخادم والتقييم معاً):</p>
+<div class="eq">ĉ = argmax<sub>c</sub> P(c | x)</div>
+<div class="eq" dir="rtl" style="direction:rtl;font-family:'Segoe UI',Tahoma,sans-serif;font-size:11pt">تُقبل الكلمة إذا تحقق الشرطان معاً: &nbsp; <span class="m">ĉ</span> ليست «غير معروف» &nbsp;و&nbsp; <span class="m">P(ĉ | x) ≥ 0.35</span></div>
+<ul>
+<li>إذا كانت الفئة الأعلى «غير معروف» ← سبب الرفض <code>unfamiliar</code>.</li>
+<li>إذا كانت الثقة أقل من 35% ← سبب الرفض <code>low_confidence</code>.</li>
+<li>في كل الحالات يُرسل للواجهة <b>أفضل 3 كلمات حقيقية</b> مع احتمالاتها، فيستطيع المستخدم اختيار الصحيحة بنقرة، ويستخدمها Viterbi في القسم 11.</li>
+</ul>
+
+<h3>9.1 لماذا 35%؟</h3>
+<p>جربنا عدة حدود بالتقييم الصادق نفسه:</p>
+<table>
+<tr><th class="num">الحد</th><th class="num">صحيحة</th><th class="num">خاطئة</th><th class="num">رُفضت</th><th class="num">حركات عشوائية رُفضت</th></tr>
+<tr><td class="num">0.25</td><td class="num">78.3%</td><td class="num">10.0%</td><td class="num">11.7%</td><td class="num">77%</td></tr>
+<tr><td class="num">0.30</td><td class="num">75.0%</td><td class="num">8.3%</td><td class="num">16.7%</td><td class="num">77%</td></tr>
+<tr class="hl"><td class="num">0.35</td><td class="num">71.7%</td><td class="num">8.3%</td><td class="num">20.0%</td><td class="num">82%</td></tr>
+<tr><td class="num">0.40</td><td class="num">66.7%</td><td class="num">5.0%</td><td class="num">28.3%</td><td class="num">87%</td></tr>
+<tr><td class="num">0.45</td><td class="num">55.0%</td><td class="num">3.3%</td><td class="num">41.7%</td><td class="num">88%</td></tr>
+</table>
+<p>رفع الحد = أخطاء أقل لكن رفض أكثر. عند 0.35 الخطأ مثل 0.30 (8.3%) لكن رفض الحركات العشوائية أعلى (82% مقابل 77%)، وعند 0.40 يُرفض أكثر من ربع الإشارات الصحيحة. لذلك 0.35 أفضل توازن. <span class="small">(قيست الحركات العشوائية هنا على مجموعة غير التي في القسم 7، فالرقم 82% مقابل 83% هناك.)</span></p>
+<div class="box note"><b class="t">لماذا نسبة الثقة منخفضة نسبياً؟</b>
+مع ثماني فئات، التخمين العشوائي يعطي 12.5% لكل فئة. فثقة 35% تعني أن النموذج يرى الكلمة أرجح بثلاث مرات تقريباً من الصدفة. ومع الفيديوهات القليلة، الأشجار تختلف في آرائها أكثر، فلا تصل الثقة عادةً إلى 90% إلا مع الأمثلة الواضحة جداً.</div>
+</section>
+
+<!-- ═══════════════════════ 10 ═══════════════════════ -->
+<section>
+<h2><span class="n">10</span>التقييم الصادق والنتائج</h2>
+<h3>10.1 لماذا كان التقييم القديم مضلّلاً (97%)؟</h3>
+<p>في النسخة القديمة كانت النسخ المعدّلة من نفس الفيديو موزّعة على التدريب والاختبار معاً. فالنموذج يُختبر على «توأم» لفيديو رآه، وهذا يشبه أن تعطي الطالب أسئلة الامتحان مع تغيير الأرقام فقط. الدقة 97% لم تكن تقيس قدرته على شخص جديد.</p>
+
+<h3>10.2 «اترك فيديو خارجاً» (Leave-One-Out)</h3>
+<p>نكرر التجربة 60 مرة. في كل مرة:</p>
+<ol>
+<li>نُخرج فيديو واحداً <b>ومعه كل نسخه المعدّلة</b>.</li>
+<li>ندرّب نموذجاً جديداً من الصفر على الـ59 الباقية (ونسخها + أمثلة «غير معروف»).</li>
+<li>نختبر النموذج على الفيديو الخارج بنفس قاعدة القبول التي يستخدمها التطبيق.</li>
+</ol>
+<p>هكذا كل فيديو يُختبر بنموذج لم يرَه أبداً، والنتيجة أقرب ما يمكن لأداء الشخص الجديد. (عندما يتجاوز عدد الأمثلة 150 يتحول البرنامج تلقائياً إلى 10 أجزاء بدل 60 تجربة، حفاظاً على الوقت.)</p>
+
+<h3>10.3 المقاييس</h3>
+<ul>
+<li><b>صحيحة</b> = عدد الإشارات المقبولة وكانت صحيحة ÷ عدد كل الإشارات <span class="m">N</span></li>
+<li><b>خاطئة</b> = عدد الإشارات المقبولة وكانت خاطئة ÷ <span class="m">N</span></li>
+<li><b>رُفضت</b> = عدد الإشارات المرفوضة ÷ <span class="m">N</span> (المجموع الثلاثة = 100%)</li>
+</ul>
+<div class="eq">bal = ( 1 / C ) · Σ<sub>c</sub> ( correct<sub>c</sub> / n<sub>c</sub> ) &nbsp;&nbsp;&nbsp; C = 7</div>
+<p><span class="m">bal</span> هو «متوسط الكلمات»: يعطي كل كلمة نفس الوزن، فلا تغطي «حمل» (23 فيديو) على ضعف «الله» (فيديوهان).</p>
+
+<h3>10.4 النتائج النهائية</h3>
+<div class="grid2">
+<table>
+<tr><th>المقياس</th><th class="num">النتيجة</th></tr>
+<tr><td>كلمة صحيحة</td><td class="num"><b>71.7%</b></td></tr>
+<tr><td>كلمة خاطئة</td><td class="num"><b>8.3%</b></td></tr>
+<tr><td>رُفضت (أعد الإشارة)</td><td class="num"><b>20.0%</b></td></tr>
+<tr><td>متوسط الكلمات</td><td class="num">60.5%</td></tr>
+<tr><td>حركات عشوائية رُفضت</td><td class="num">83%</td></tr>
+</table>
+<table>
+<tr><th>الكلمة</th><th class="num">صحيح / المجموع</th><th>الخطأ الأكثر</th></tr>
+<tr><td>حمل</td><td class="num">18 / 23</td><td>رُفضت ×5</td></tr>
+<tr><td>الم</td><td class="num">12 / 16</td><td>رُفضت ×3</td></tr>
+<tr><td>رحمة</td><td class="num">4 / 5</td><td>← حمل ×1</td></tr>
+<tr><td>عليكم</td><td class="num">4 / 5</td><td>← حمل ×1</td></tr>
+<tr><td>بركاته</td><td class="num">3 / 5</td><td>← حمل ×1</td></tr>
+<tr><td>السلام</td><td class="num">2 / 4</td><td>← حمل ×1</td></tr>
+<tr><td>الله</td><td class="num">0 / 2</td><td>رُفضت ×2</td></tr>
+</table>
+</div>
+<p><b>القراءة:</b> الكلمات ذات الفيديوهات الكثيرة (حمل، الم) جيدة، وأخطاؤها غالباً «رفض» وليست كلمات خاطئة. الكلمات ذات الفيديوهات الأقل من 6 أضعف بوضوح. «الله» بفيديوهين فقط: عند إخراج أحدهما للاختبار يبقى فيديو واحد للتدريب، ولا يمكن التعلم من مثال واحد. وعندما يخطئ النموذج فيختار كلمة أخرى، تكون غالباً «حمل»، لأنها الكلمة التي لها أكثر الأمثلة.</p>
+<div class="box warn"><b class="t">حدود هذه الأرقام</b>
+إذا كان الشخص نفسه يظهر في أكثر من فيديو، فقد يرى النموذج أثناء التدريب نفس الشخص الذي يُختبر عليه، فتكون «اترك فيديو خارجاً» أسهل من «شخص جديد تماماً». ولم يُختبر النظام بعد أمام كاميرا حية بأشخاص جدد.</div>
+
+<h3>10.5 اختبار التطبيق كاملاً</h3>
+<ul>
+<li>الخادم: كل الواجهات تعمل، والتعرف على الإشارة يستغرق تقريباً <b>0.05 ثانية</b>.</li>
+<li>محاكاة المتصفح: شغّلنا كود الواجهة نفسه (تقطيع + تعرف + إرسال تلقائي) على نقاط حقيقية من فيديوهات «السلام ← عليكم ← الم»، فتعرّف على الثلاث وظهر في المحادثة: <b>«السلام عليكم، أشعر بألم.»</b></li>
+</ul>
+</section>
+
+<!-- ═══════════════════════ 11 ═══════════════════════ -->
+<section>
+<h2><span class="n">11</span>تصحيح الكلمات بالسياق (Viterbi)</h2>
+<p>النموذج يقرر كل إشارة وحدها. لكن الإنسان يستخدم السياق: بعد «السلام» يتوقع «عليكم». نجمع بين الأمرين: <b>ثقة النموذج</b> في كل إشارة، و<b>معقولية التسلسل</b>. هذه نفس فكرة «نموذج اللغة» في التعرف على الكلام.</p>
+
+<h3>11.1 معقولية الانتقال من كلمة لأخرى</h3>
+<p>من <code>lexicon.json</code> نعرف قالب التحية <span class="m">[السلام، عليكم، رحمة، الله، بركاته]</span> وترتيب المجموعات (تحية ← حالة ← عرض). نعرّف <span class="m">T(a → b)</span>:</p>
+<table>
+<tr><th>الحالة</th><th class="num">T</th><th>مثال</th></tr>
+<tr><td>الكلمة التالية في قالب التحية</td><td class="num">1.0</td><td>السلام ← عليكم</td></tr>
+<tr><td>تخطّي كلمة في القالب (للأمام)</td><td class="num">0.5</td><td>السلام ← رحمة</td></tr>
+<tr><td>رجوع للخلف في القالب</td><td class="num">0.08</td><td>عليكم ← السلام</td></tr>
+<tr><td>تكرار الكلمة نفسها</td><td class="num">0.15</td><td>الم ← الم</td></tr>
+<tr><td>مجموعة سابقة بعد لاحقة</td><td class="num">0.35</td><td>الم ← السلام</td></tr>
+<tr><td>غير ذلك</td><td class="num">0.6</td><td>السلام ← حمل</td></tr>
+</table>
+
+<h3>11.2 أفضل تسلسل</h3>
+<p>لكل إشارة <span class="m">t</span> لدينا حتى 3 مرشحين بثقة <span class="m">p<sub>t</sub>(w)</span>. نبحث عن تسلسل الكلمات <span class="m">w<sub>1</sub>…w<sub>N</sub></span> الذي يعظّم:</p>
+<div class="eq">score(w<sub>1</sub>…w<sub>N</sub>) = Σ<sub>t</sub> log p<sub>t</sub>(w<sub>t</sub>) + λ · Σ<sub>t≥2</sub> log T(w<sub>t−1</sub> → w<sub>t</sub>) &nbsp;&nbsp;&nbsp;&nbsp; λ = 0.7</div>
+<p>نستخدم <b>اللوغاريتم</b> لأن الاحتمالات تُضرب، ولوغاريتم حاصل الضرب = مجموع اللوغاريتمات، وهذا أدق حسابياً. و<span class="m">λ = 0.7</span> يجعل وزن السياق أقل قليلاً من وزن النموذج: السياق يرجّح ولا يفرض.</p>
+<p>عدد التسلسلات الممكنة <span class="m">3<sup>N</sup></span> (لعشر إشارات: 59049). <b>خوارزمية Viterbi</b> (برمجة ديناميكية) تجد الأفضل دون تجربتها كلها: لكل إشارة ولكل مرشح نحفظ أفضل درجة لمسار ينتهي عنده:</p>
+<div class="eq">
+δ<sub>1</sub>(w) = log p<sub>1</sub>(w)<br>
+δ<sub>t</sub>(w) = log p<sub>t</sub>(w) + max<sub>w′</sub> [ δ<sub>t−1</sub>(w′) + λ · log T(w′ → w) ]
+</div>
+<p>في النهاية نأخذ أعلى <span class="m">δ<sub>N</sub></span> ونتتبع المسار الذي أوصل إليه. التكلفة <span class="m">N × 3 × 3</span> عملية فقط.</p>
+
+<h3>11.3 مثال محسوب</h3>
+<p>الإشارة الأولى: «السلام» بثقة 0.8. الثانية: النموذج متردد بين «حمل» 0.45 و«عليكم» 0.40.</p>
+<figure>
+<svg viewBox="0 0 560 190" width="540" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Tahoma, sans-serif"><defs><marker id="ta" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2e9d5b"/></marker><marker id="tb" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9c4cc"/></marker></defs><text x="460" y="22" font-size="11" text-anchor="middle" fill="#5a6672">الإشارة 1</text><text x="130" y="22" font-size="11" text-anchor="middle" fill="#5a6672">الإشارة 2</text><rect x="395" y="75" width="130" height="44" rx="8" fill="#e3f0f8" stroke="#2f8fc1" stroke-width="1.5"/><text x="460" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#0b4f6c">السلام</text><text x="460" y="112" font-size="10" text-anchor="middle" fill="#5a6672">p = 0.80</text><rect x="65" y="38" width="130" height="44" rx="8" fill="#f4f6f8" stroke="#b9c4cc" stroke-width="1.5"/><text x="130" y="59" font-size="13" font-weight="700" text-anchor="middle" fill="#6b7785">حمل</text><text x="130" y="75" font-size="10" text-anchor="middle" fill="#6b7785">p = 0.45 → −1.380</text><rect x="65" y="118" width="130" height="44" rx="8" fill="#e3f4ea" stroke="#2e9d5b" stroke-width="2.2"/><text x="130" y="139" font-size="13" font-weight="700" text-anchor="middle" fill="#1f7a45">عليكم ✓</text><text x="130" y="155" font-size="10" text-anchor="middle" fill="#1f7a45">p = 0.40 → −1.139</text><line x1="395" y1="90" x2="198" y2="62" stroke="#b9c4cc" stroke-width="2" marker-end="url(#tb)"/><text x="300" y="62" font-size="10.5" text-anchor="middle" fill="#6b7785">T = 0.6</text><line x1="395" y1="104" x2="198" y2="138" stroke="#2e9d5b" stroke-width="3" marker-end="url(#ta)"/><text x="300" y="142" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1f7a45">T = 1.0</text></svg>
+<figcaption>شكل 5: Viterbi يختار «عليكم» رغم أن النموذج فضّل «حمل».</figcaption>
+</figure>
+<div class="eq">
+<bdi dir="rtl">مسار «حمل»</bdi>: &nbsp; log 0.8 + log 0.45 + 0.7 · log 0.6 = −0.223 − 0.799 − 0.358 = <b>−1.380</b><br>
+<bdi dir="rtl">مسار «عليكم»</bdi>: &nbsp; log 0.8 + log 0.40 + 0.7 · log 1.0 = −0.223 − 0.916 + 0 = <b>−1.139</b>
+</div>
+<p>مسار «عليكم» أعلى، فيُصحَّح «حمل» إلى «عليكم»، وتظهر للمستخدم ملاحظة «صُحّحت كلمة حسب سياق الجملة». (اختبرنا هذا المثال على الخادم فعلاً وأعطى «السلام عليكم.»)</p>
+</section>
+
+<!-- ═══════════════════════ 12 ═══════════════════════ -->
+<section>
+<h2><span class="n">12</span>صياغة الجملة العربية</h2>
+<p>لغة الإشارة لا تتبع ترتيب العربية المكتوبة ولا تحتوي أدوات الربط، فالكلمات «حمل، الم» يجب أن تصبح «أنا حامل وأشعر بألم». نفعل ذلك بقواعد محددة في <code>lexicon.json</code> (فورية، بدون إنترنت)، ويمكن تحسين الصياغة بـClaude اختيارياً.</p>
+
+<h3>12.1 القاموس</h3>
+<table>
+<tr><th>الكلمة</th><th>المجموعة</th><th>الصيغة في الجملة</th><th>ملاحظة</th></tr>
+<tr><td>السلام</td><td>تحية</td><td>السلام</td><td rowspan="5">القالب: السلام ← عليكم ← رحمة ← الله ← بركاته</td></tr>
+<tr><td>عليكم</td><td>تحية</td><td>عليكم</td></tr>
+<tr><td>رحمة</td><td>تحية</td><td>ورحمة</td></tr>
+<tr><td>الله</td><td>تحية</td><td>الله</td></tr>
+<tr><td>بركاته</td><td>تحية</td><td>وبركاته</td></tr>
+<tr><td>حمل</td><td>حالة</td><td>أنا حامل</td><td></td></tr>
+<tr><td>الم</td><td>عرض</td><td>أشعر بألم</td><td></td></tr>
+</table>
+<p>«رحمة» معلّمة بـ<code>needs_next</code>: لا تكتمل وحدها، فتُضاف «الله» بعدها دائماً.</p>
+
+<h3>12.2 الخوارزمية</h3>
+<ol>
+<li><b>حذف التكرار المتتالي:</b> «الم، الم» ← «الم» (غالباً نفس الإشارة التُقطت مرتين).</li>
+<li><b>توزيع الكلمات على المجموعات:</b> تحية / حالة / عرض / أخرى.</li>
+<li><b>التحية:</b> تُرتّب حسب القالب. إذا ظهرت كلمتان أو أكثر تُكمَل العبارة من أولها حتى آخر كلمة ظهرت، ثم تُكمَل الكلمات التي لا تقف وحدها.</li>
+<li><b>الحالة ثم العرض:</b> تُربط بـ« و».</li>
+<li><b>الجمع:</b> التحية والباقي بفاصلة «، » وتُختم بنقطة.</li>
+</ol>
+
+<table>
+<tr><th>الكلمات المتعرَّف عليها</th><th>الجملة</th><th>ما حدث</th></tr>
+<tr><td>السلام، عليكم، رحمة، الله، بركاته</td><td>السلام عليكم ورحمة الله وبركاته.</td><td>ترتيب القالب + الصيغ</td></tr>
+<tr><td>السلام، رحمة</td><td>السلام عليكم ورحمة الله.</td><td>أُكملت «عليكم» و«الله»</td></tr>
+<tr><td>عليكم، السلام</td><td>السلام عليكم.</td><td>أُعيد الترتيب</td></tr>
+<tr><td>حمل، الم</td><td>أنا حامل وأشعر بألم.</td><td>حالة + عرض بأداة ربط</td></tr>
+<tr><td>السلام، عليكم، الم</td><td>السلام عليكم، أشعر بألم.</td><td>تحية، ثم عرض</td></tr>
+</table>
+<p>كل هذه النتائج من الخادم الحقيقي في الاختبار.</p>
+
+<h3>12.3 Claude (اختياري)</h3>
+<p>إذا توفّر مفتاح API يُرسل للنموذج <b>Claude Opus 5.5</b> نص قصير فقط:</p>
+<pre>Glosses in signing order: <bdi dir="rtl">السلام</bdi> | <bdi dir="rtl">عليكم</bdi> | <bdi dir="rtl">الم</bdi>
+Rule-based draft (may be improved): <bdi dir="rtl">السلام عليكم، أشعر بألم</bdi>.</pre>
+<p>مع تعليمات نظام تقول: حوّل الكلمات إلى جملة عربية طبيعية لمريض أصم يتحدث لطبيب، <b>لا تضف أي عرض أو وقت أو مكان أو جزء من الجسم غير موجود</b>، وحافظ على ترتيب التحية، وأعد الجملة فقط.</p>
+<ul>
+<li>مستوى الجهد منخفض (الجملة قصيرة)، ومهلة 15 ثانية، ومحاولة إعادة واحدة.</li>
+<li>أي خطأ في الشبكة، أو رفض، أو رد أطول من 250 حرفاً ← نعود لجملة القواعد.</li>
+<li>بدون مفتاح يتوقف Claude تلقائياً للجلسة كلها، ويمكن إيقافه يدوياً بـ<code>USE_CLAUDE=0</code>.</li>
+<li>المحادثة تعرض مصدر الجملة (قواعد أو Claude) والكلمات الأصلية تحتها، فيرى الطبيب ما أشار به المريض فعلاً.</li>
+</ul>
+</section>
+
+<!-- ═══════════════════════ 13 ═══════════════════════ -->
+<section>
+<h2><span class="n">13</span>الخادم وواجهات الـ API</h2>
+<p>الخادم مكتوب بـ<b>Flask</b> (<code>app.py</code>). يحمّل النموذج مرة واحدة عند التشغيل من <code>models/sign_model.pkl</code>، ويعمل على المنفذ 5000.</p>
+<table>
+<tr><th>المسار</th><th>الطريقة</th><th>يستقبل</th><th>يرد</th></tr>
+<tr><td><code>/</code></td><td>GET</td><td>—</td><td>صفحة التطبيق</td></tr>
+<tr><td><code>/status</code></td><td>GET</td><td>—</td><td>الكلمات، اسم النموذج، الدقة، حالة Claude والتدريب</td></tr>
+<tr><td><code>/recognize</code></td><td>POST</td><td>إطارات الإشارة + الوجه + أبعاد الصورة</td><td><code>accepted</code>، <code>reason</code>، أفضل 3 كلمات</td></tr>
+<tr><td><code>/compose</code></td><td>POST</td><td>قائمة الإشارات (لكل منها 3 مرشحين)</td><td>الكلمات بعد التصحيح + الجملة + مصدرها</td></tr>
+<tr><td><code>/samples</code></td><td>POST</td><td>إشارة + اسم الكلمة</td><td>حفظها مثالاً تدريبياً</td></tr>
+<tr><td><code>/samples</code></td><td>GET</td><td>—</td><td>عدد الأمثلة المسجلة لكل كلمة</td></tr>
+<tr><td><code>/retrain</code></td><td>POST / GET</td><td>—</td><td>بدء إعادة التدريب / حالتها</td></tr>
+</table>
+
+<h3>13.1 ما يحدث داخل <code>/recognize</code></h3>
+<pre>frames  ──►  frames_to_arrays   (<bdi dir="rtl">بكسل</bdi> + <bdi dir="rtl">يد مسيطرة</bdi> + <bdi dir="rtl">عكس</bdi>)
+        ──►  trim_and_fill      (<bdi dir="rtl">قص</bdi> + <bdi dir="rtl">استيفاء</bdi>)
+        ──►  segment_features   (863 <bdi dir="rtl">رقماً</bdi>)
+        ──►  model.predict_proba (400 <bdi dir="rtl">شجرة</bdi>)
+        ──►  decide             (<bdi dir="rtl">قبول</bdi>/<bdi dir="rtl">رفض</bdi> + <bdi dir="rtl">أفضل</bdi> 3)
+        ──►  JSON  {"accepted": true, "top": [{"label":"<bdi dir="rtl">الم</bdi>","confidence":0.97}, ...]}</pre>
+<p><b>الحماية:</b> يُقبل حتى 400 إطار للإشارة، والإشارة القصيرة جداً تُرد بـ<code>too_short</code>، واسم الكلمة في وضع التدريب يُفحص فلا يقبل رموزاً مثل <code>/ \ : * ? " &lt; &gt; |</code> حتى لا يكتب ملفات خارج مجلده.</p>
+<p><b>التشغيل بـDocker:</b> ملف <code>Dockerfile</code> جاهز (Python 3.11، المنفذ 7860) للنشر على خادم أو منصة مثل Hugging Face Spaces. الكاميرا في المتصفح تتطلب <code>https</code> أو <code>localhost</code>.</p>
+</section>
+
+<!-- ═══════════════════════ 14 ═══════════════════════ -->
+<section>
+<h2><span class="n">14</span>وضع التدريب</h2>
+<p>أكبر عامل في الدقة هو <b>عدد الأمثلة وتنوّع الأشخاص</b>. وضع التدريب يجعل التطبيق نفسه أداة لجمع البيانات:</p>
+<ol>
+<li>تختار الكلمة وتؤدي الإشارة؛ نفس التقطيع في القسم 4 يلتقطها.</li>
+<li>بدل إرسالها إلى <code>/recognize</code> تُرسل إلى <code>/samples</code>، فتُحفظ في <code>dataset_live/&lt;الكلمة&gt;/&lt;الوقت&gt;.json</code> بنفس صيغة <code>sequences.pkl</code>.</li>
+<li>«إعادة التدريب» تشغّل <code>step2_train.py</code> في خيط (Thread) منفصل حتى لا يتوقف الخادم، وتجمع الفيديوهات مع الأمثلة المسجلة، ثم تعيد التقييم الصادق وتحمّل النموذج الجديد تلقائياً.</li>
+<li>خيار «حركة ليست إشارة» يضيف أمثلة حقيقية لفئة «غير معروف».</li>
+<li>خيار «كلمة جديدة» ينشئ مجلداً جديداً، فتصبح الكلمة جزءاً من النموذج بعد إعادة التدريب. (ولترتيبها في الجملة تُضاف إلى <code>lexicon.json</code>.)</li>
+</ol>
+<div class="box why"><b class="t">لماذا هذا أهم من تحسين النموذج؟</b>
+أمثلة من <b>نفس الكاميرا ونفس المكان</b> الذي سيُستخدم فيه النظام تزيل الفرق بين بيانات التدريب والاستخدام الحقيقي. والانتقال من 2 إلى 10 أمثلة لكلمة «الله» سيرفع دقتها أكثر من أي تعديل على الخوارزمية.</div>
+</section>
+
+<!-- ═══════════════════════ 15 ═══════════════════════ -->
+<section>
+<h2><span class="n">15</span>الحدود وطرق التحسين</h2>
+<h3>15.1 الحدود الحالية</h3>
+<ul>
+<li><b>بيانات قليلة:</b> 60 فيديو لسبع كلمات، وأربع كلمات لها أقل من 6 فيديوهات.</li>
+<li><b>لم يُختبر أمام كاميرا حية</b> بأشخاص جدد؛ الأرقام من الفيديوهات فقط.</li>
+<li><b>المفردات محدودة:</b> 7 كلمات، والجمل الممكنة محدودة بها.</li>
+<li><b>التقطيع يعتمد على التوقف أو إنزال اليد</b> بين الإشارات. الإشارات المتصلة بسرعة دون توقف قد تندمج في مقطع واحد.</li>
+<li><b>تعابير الوجه</b> (جزء من لغة الإشارة) غير مستخدمة؛ نستخدم موضع الوجه فقط.</li>
+</ul>
+<h3>15.2 طرق التحسين بالترتيب</h3>
+<ol>
+<li><b>المزيد من الأمثلة:</b> 10 أو أكثر لكل كلمة، من 3 أشخاص على الأقل، عبر وضع التدريب.</li>
+<li><b>أمثلة «ليست إشارة» حقيقية</b> من البيئة الفعلية.</li>
+<li><b>كلمات طبية أكثر:</b> صداع، دوخة، غثيان، نزيف، أين، متى، ...، مع إضافتها إلى القاموس.</li>
+<li><b>عند الوصول لمئات الأمثلة لكل كلمة:</b> يمكن الانتقال إلى نموذج تسلسلي (مثل LSTM أو Transformer) يتعلم الحركة الزمنية مباشرة، والتعرف على الإشارات المتصلة دون توقف.</li>
+</ol>
+</section>
+
+<!-- ═══════════════════════ ملحق ═══════════════════════ -->
+<section>
+<h2><span class="n">م</span>قاموس المصطلحات</h2>
+<table>
+<tr><th style="width:28%">المصطلح</th><th>المعنى</th></tr>
+<tr><td>Landmark (نقطة معلَم)</td><td>نقطة محددة على اليد (مفصل أو طرف إصبع) يحدد MediaPipe موضعها.</td></tr>
+<tr><td>Feature (ميزة)</td><td>رقم يصف جانباً من الإشارة، مثل زاوية انثناء إصبع. الإشارة = 863 ميزة.</td></tr>
+<tr><td>Feature Vector (متجه ميزات)</td><td>قائمة الأرقام التي يراها النموذج بدل الفيديو.</td></tr>
+<tr><td>Normalization (توحيد المقياس)</td><td>القسمة على حجم الكف أو الوجه حتى لا تتأثر الأرقام بالمسافة عن الكاميرا.</td></tr>
+<tr><td>Interpolation (استيفاء)</td><td>تقدير قيمة مفقودة بخط مستقيم بين قيمتين معروفتين.</td></tr>
+<tr><td>EMA (متوسط متحرك أسّي)</td><td>تنعيم قيمة متذبذبة بإعطاء وزن للتاريخ ووزن للجديد.</td></tr>
+<tr><td>State Machine (آلة حالات)</td><td>نظام له حالات محددة وقواعد للانتقال بينها؛ هنا: انتظار / تسجيل / توقف.</td></tr>
+<tr><td>Augmentation (تكثير البيانات)</td><td>صنع نسخ معدّلة واقعياً من الأمثلة لتعليم النموذج تحمّل الاختلافات.</td></tr>
+<tr><td>Overfitting (الحفظ الزائد)</td><td>أن يحفظ النموذج أمثلة التدريب بدل أن يتعلم القاعدة، فيفشل مع الجديد.</td></tr>
+<tr><td>Decision Tree (شجرة قرار)</td><td>سلسلة أسئلة نعم/لا على الميزات تنتهي بقرار.</td></tr>
+<tr><td>Random Forest (غابة عشوائية)</td><td>مئات الأشجار المختلفة تصوّت، فيكون قرارها أثبت من شجرة واحدة.</td></tr>
+<tr><td>Gini Impurity (شوائب جيني)</td><td>مقياس لاختلاط الفئات في مجموعة: 0 = نقية تماماً.</td></tr>
+<tr><td>Bootstrap</td><td>سحب عيّنة عشوائية مع الإرجاع من البيانات لتدريب كل شجرة.</td></tr>
+<tr><td>Sample Weight (وزن المثال)</td><td>مدى تأثير المثال في التدريب؛ يُستخدم للعدل بين الكلمات.</td></tr>
+<tr><td>Threshold (حد الثقة)</td><td>أقل احتمال لقبول الكلمة؛ هنا 35%.</td></tr>
+<tr><td>Leave-One-Out (اترك واحداً)</td><td>تقييم يُختبر فيه كل مثال بنموذج لم يره.</td></tr>
+<tr><td>Balanced Accuracy (متوسط الكلمات)</td><td>متوسط الدقة لكل كلمة على حدة، يعطي الكلمات النادرة نفس الوزن.</td></tr>
+<tr><td>Language Model (نموذج لغة)</td><td>تقدير لمعقولية تسلسل الكلمات؛ هنا جدول الانتقالات في القسم 11.</td></tr>
+<tr><td>Viterbi</td><td>خوارزمية برمجة ديناميكية تجد التسلسل الأرجح بكفاءة.</td></tr>
+<tr><td>Gloss (كلمة إشارة)</td><td>الكلمة المقابلة لإشارة واحدة، قبل صياغتها في جملة.</td></tr>
+<tr><td>API</td><td>طريقة تواصل البرامج: المتصفح يرسل طلباً للخادم ويستقبل رداً بصيغة JSON.</td></tr>
+</table>
+</section>
+
+</body>
+</html>
