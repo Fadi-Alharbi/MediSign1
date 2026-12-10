@@ -662,21 +662,63 @@ async function loop() {
   requestAnimationFrame(loop);
 }
 
-navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: { ideal: 30 } } })
-  .then(stream => {
-    videoEl.srcObject = stream;
-    videoEl.onloadedmetadata = () => {
-      videoEl.play();
-      canvasEl.width = videoEl.videoWidth;
-      canvasEl.height = videoEl.videoHeight;
-      requestAnimationFrame(loop);
-      const ov = $('overlay'); ov.style.opacity = '0'; setTimeout(() => ov.style.display = 'none', 500);
-    };
-  })
-  .catch(err => {
-    $('overlay').innerHTML = `<div style="color:var(--danger);font-size:17px">❌ تعذّر فتح الكاميرا<br>
-      <small style="color:#888;font-size:13px">${esc(err.message)}</small></div>`;
-  });
+// فتح الكاميرا: نجرب الافتراضية، ثم كل كاميرا متصلة (الكاميرات العادية قبل كاميرا IR الخاصة بـ Windows Hello)
+async function openCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    const e = new Error('insecure'); e.name = 'SecurityError'; throw e;
+  }
+  const base = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
+  let first;
+  try { return await navigator.mediaDevices.getUserMedia({ video: base }); }
+  catch (e) { first = e; if (e.name === 'NotAllowedError' || e.name === 'SecurityError') throw e; }
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  devices.sort((a, b) => /\bIR\b/i.test(a.label) - /\bIR\b/i.test(b.label));
+  for (const d of devices) {
+    try { return await navigator.mediaDevices.getUserMedia({ video: { ...base, deviceId: { exact: d.deviceId } } }); }
+    catch (e) { /* جرّب الكاميرا التالية */ }
+  }
+  try { return await navigator.mediaDevices.getUserMedia({ video: true }); }
+  catch (e) { throw first || e; }
+}
+
+function cameraHelp(err) {
+  switch (err.name) {
+    case 'NotAllowedError':
+      return 'تم منع الوصول للكاميرا. اضغط رمز القفل أو الكاميرا بجانب عنوان الصفحة واختر «سماح»، ثم أعد المحاولة. ' +
+             'وتأكد في Windows: الإعدادات ← الخصوصية والأمان ← الكاميرا ← السماح للتطبيقات وللمتصفح.';
+    case 'NotReadableError': case 'TrackStartError': case 'AbortError':
+      return 'الكاميرا مشغولة ببرنامج آخر (Teams أو Zoom أو تطبيق الكاميرا أو تبويب آخر مفتوح على هذه الصفحة). أغلقه ثم أعد المحاولة.';
+    case 'NotFoundError': case 'DevicesNotFoundError':
+      return 'لم يُعثر على كاميرا متصلة. تأكد من توصيلها، ثم أعد المحاولة.';
+    case 'SecurityError':
+      return 'المتصفح يسمح بالكاميرا فقط على http://localhost:5000 أو عبر https. افتح الصفحة من هذا العنوان.';
+    default:
+      return 'تعذّر تشغيل الكاميرا. أغلق البرامج التي قد تستخدمها ثم أعد المحاولة.';
+  }
+}
+
+function startCamera() {
+  $('overlay').innerHTML = '<div>⏳ جارٍ تشغيل الكاميرا...</div>';
+  openCamera()
+    .then(stream => {
+      videoEl.srcObject = stream;
+      videoEl.onloadedmetadata = () => {
+        videoEl.play();
+        canvasEl.width = videoEl.videoWidth;
+        canvasEl.height = videoEl.videoHeight;
+        requestAnimationFrame(loop);
+        const ov = $('overlay'); ov.style.opacity = '0'; setTimeout(() => ov.style.display = 'none', 500);
+      };
+    })
+    .catch(err => {
+      console.error('camera', err);
+      $('overlay').innerHTML = `<div style="color:var(--danger);font-size:17px;max-width:440px;line-height:1.7">❌ تعذّر فتح الكاميرا<br>
+        <span style="color:var(--text);font-size:14px">${esc(cameraHelp(err))}</span><br>
+        <small style="color:#888;font-size:12px" dir="ltr">${esc(err.name + ': ' + (err.message || ''))}</small><br>
+        <button class="btn" style="margin:10px auto 0" onclick="startCamera()">🔄 إعادة المحاولة</button></div>`;
+    });
+}
+startCamera();
 
 loadStatus();
 </script>
